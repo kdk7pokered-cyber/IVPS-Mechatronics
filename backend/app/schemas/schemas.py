@@ -78,18 +78,21 @@ class OAuthAuthorizeResponse(BaseModel):
     authorization_url: str
     state: str
     provider: str
+    redirect_uri: Optional[str] = None
 
 class OAuthCallbackRequest(BaseModel):
     provider: Literal["google", "yahoo"]
     code: str
     state: str
+    redirect_uri: Optional[str] = None
     role: Optional[str] = None
 
 class OAuthCompleteRegistrationRequest(BaseModel):
-    provider: Literal["google", "yahoo"]
-    provider_user_id: str
-    email: EmailStr
-    name: str
+    onboarding_token: str
+    provider: Optional[Literal["google", "yahoo"]] = None
+    provider_user_id: Optional[str] = None
+    email: Optional[EmailStr] = None
+    name: Optional[str] = None
     role: Literal["buyer", "broker"] # Admin is never allowed in public registration
     phone: Optional[str] = None
     company: Optional[str] = None
@@ -102,6 +105,7 @@ class OAuthAuthResponse(BaseModel):
     token_type: str = "bearer"
     user: Optional[UserResponse] = None
     needs_role_selection: bool = False
+    onboarding_token: Optional[str] = None
     provider: Optional[str] = None
     provider_user_id: Optional[str] = None
     email: Optional[str] = None
@@ -112,14 +116,16 @@ class OAuthAuthResponse(BaseModel):
 class GoogleAuthRequest(BaseModel):
     id_token: Optional[str] = None
     code: Optional[str] = None
+    redirect_uri: Optional[str] = None
     role: Optional[str] = None # 'buyer' or 'broker'
     phone: Optional[str] = None
     company: Optional[str] = None
 
 class GoogleCompleteRegistrationRequest(BaseModel):
-    google_sub: str
-    email: EmailStr
-    name: str
+    onboarding_token: str
+    google_sub: Optional[str] = None
+    email: Optional[EmailStr] = None
+    name: Optional[str] = None
     role: Literal["buyer", "broker"] # Admin is never allowed in public registration
     phone: Optional[str] = None
     company: Optional[str] = None
@@ -132,6 +138,7 @@ class GoogleAuthResponse(BaseModel):
     token_type: str = "bearer"
     user: Optional[UserResponse] = None
     needs_role_selection: bool = False
+    onboarding_token: Optional[str] = None
     google_sub: Optional[str] = None
     email: Optional[str] = None
     name: Optional[str] = None

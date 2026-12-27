@@ -125,23 +125,63 @@ print("Test 9 Passed: Machine profile returns unlocked contact to authorized buy
 # ==============================================================================
 # GOOGLE OAUTH 2.0 / OPENID CONNECT AUTHENTICATION TEST SUITE
 # ==============================================================================
+from unittest.mock import patch
+from app.core.config import settings
 
-# 10. First-Time Google Sign-In Without Role -> Prompts Role Selection
+# 9.1 Security Check: Ensure forged/mock tokens are strictly rejected without bypassing Google verification
+r_fake = client.post('/api/auth/google', json={"id_token": "test_google_999_evil@fake.com_Hacker"})
+assert r_fake.status_code in (400, 401, 503), f"Forged token must be rejected, got {r_fake.status_code}"
+
+# 9.2 Untrusted OAuth redirect_uri rejection & stateless JWT state generation (with mocked credentials)
+with patch.object(settings, "GOOGLE_CLIENT_ID", "test-google-client-id.apps.googleusercontent.com"), \
+     patch.object(settings, "GOOGLE_CLIENT_SECRET", "test-google-client-secret"):
+    r_bad_redir = client.get('/api/auth/oauth/authorize', params={
+        "provider": "google",
+        "redirect_uri": "https://evil.example.com/auth/callback"
+    })
+    assert r_bad_redir.status_code == 400, "Untrusted redirect_uri must be rejected"
+
+    r_good_redir = client.get('/api/auth/oauth/authorize', params={
+        "provider": "google",
+        "redirect_uri": "https://ivps-mechatronics.vercel.app/auth/callback"
+    })
+    assert r_good_redir.status_code == 200, f"Valid Vercel redirect failed: {r_good_redir.text}"
+    assert "accounts.google.com/o/oauth2/v2/auth" in r_good_redir.json()["authorization_url"]
+    assert "prompt=select_account" in r_good_redir.json()["authorization_url"]
+
+# 10. First-Time Google Sign-In Without Role -> Prompts Role Selection + Signed onboarding_token
 g_sub_1 = f"goog_sub_{int(time.time())}_1"
 g_email_1 = f"alex.buyer.{int(time.time())}@gmail.com"
 g_name_1 = "Alex Buyer Google"
-g_token_1 = f"test_google_{g_sub_1}___{g_email_1}___{g_name_1}"
+g_pic_1 = "https://lh3.googleusercontent.com/a/alex-real-avatar=s96-c"
 
-r_g1 = client.post('/api/auth/google', json={"id_token": g_token_1})
-assert r_g1.status_code == 200, f"Google auth failed: {r_g1.text}"
-res_g1 = r_g1.json()
-assert res_g1["needs_role_selection"] == True, "First time Google login must prompt role selection"
-assert res_g1["google_sub"] == g_sub_1, "Google sub must match"
-assert res_g1["email"] == g_email_1, "Google verified email must match"
-print("Test 10 Passed: First-time Google user without preset role prompted for role selection.")
+def _fake_google_verify(id_token=None, code=None, redirect_uri=None):
+    mapping = {
+        "tok_1": {"sub": g_sub_1, "email": g_email_1, "email_verified": True, "name": g_name_1, "picture": g_pic_1},
+    }
+    return mapping[id_token]
+
+with patch("app.routers.auth.verify_google_identity", side_effect=_fake_google_verify):
+    r_g1 = client.post('/api/auth/google', json={"id_token": "tok_1"})
+    assert r_g1.status_code == 200, f"Google auth failed: {r_g1.text}"
+    res_g1 = r_g1.json()
+    assert res_g1["needs_role_selection"] == True, "First time Google login must prompt role selection"
+    assert res_g1["google_sub"] == g_sub_1
+    assert res_g1["email"] == g_email_1
+    assert res_g1["onboarding_token"], "Server must issue signed onboarding_token"
+    g1_onboarding_token = res_g1["onboarding_token"]
+print("Test 10 Passed: First-time Google user prompted for role selection with signed onboarding_token.")
+
+# 10.1 Tampered onboarding_token must be rejected
+r_tampered = client.post('/api/auth/google/complete-registration', json={
+    "onboarding_token": "tampered.jwt.token",
+    "role": "buyer"
+})
+assert r_tampered.status_code == 401, "Tampered onboarding_token must be rejected"
 
 # 11. Complete Google Registration as Industrial Buyer
 r_g1_complete = client.post('/api/auth/google/complete-registration', json={
+    "onboarding_token": g1_onboarding_token,
     "google_sub": g_sub_1,
     "email": g_email_1,
     "name": g_name_1,
@@ -155,86 +195,93 @@ g1_token = r_g1_complete.json()["access_token"]
 assert g1_user["is_google_verified"] == True, "User must be marked as Google verified"
 assert g1_user["verified_email"] == g_email_1, "Verified email must equal Google email"
 assert g1_user["google_sub"] == g_sub_1, "Permanent Google sub must be stored"
+assert g1_user["profile_image"] == g_pic_1, "Google profile picture must be persisted"
 assert g1_user["role"] == "buyer", "Role must be buyer"
 assert g1_user["is_verified"] == True, "Google accounts are pre-verified without OTP"
-print("Test 11 Passed: Google account registration completed as Industrial Buyer with verified_email & google_sub.")
+print("Test 11 Passed: Google account registration completed as Industrial Buyer with picture & verified claims.")
 
 # 12. Subsequent Sign-In with the Same Google Account -> Signs in immediately
-r_g1_login = client.post('/api/auth/google', json={"id_token": g_token_1})
-assert r_g1_login.status_code == 200
-res_g1_login = r_g1_login.json()
-assert res_g1_login["needs_role_selection"] == False, "Existing Google user must NOT prompt role selection"
-assert res_g1_login["access_token"] is not None, "Access token must be returned immediately"
-assert res_g1_login["user"]["email"] == g_email_1
+with patch("app.routers.auth.verify_google_identity", side_effect=_fake_google_verify):
+    r_g1_login = client.post('/api/auth/google', json={"id_token": "tok_1"})
+    assert r_g1_login.status_code == 200
+    res_g1_login = r_g1_login.json()
+    assert res_g1_login["needs_role_selection"] == False, "Existing Google user must NOT prompt role selection"
+    assert res_g1_login["access_token"] is not None, "Access token must be returned immediately"
+    assert res_g1_login["user"]["email"] == g_email_1
 print("Test 12 Passed: Subsequent Google login signs in immediately without role selection.")
 
 # 13. First-Time Google Sign-In Directly with Role (from Register Page) as Broker
 g_sub_2 = f"goog_sub_{int(time.time())}_2"
 g_email_2 = f"vikram.broker.{int(time.time())}@gmail.com"
 g_name_2 = "Vikram Broker Machinery"
-g_token_2 = f"test_google_{g_sub_2}___{g_email_2}___{g_name_2}"
 
-r_g2 = client.post('/api/auth/google', json={
-    "id_token": g_token_2,
-    "role": "broker",
-    "phone": "+919844455566",
-    "company": "Vikram Machinery Exchange"
-})
-assert r_g2.status_code == 200, f"Google broker registration failed: {r_g2.text}"
-res_g2 = r_g2.json()
-assert res_g2["needs_role_selection"] == False
-assert res_g2["user"]["role"] == "broker"
-assert res_g2["user"]["is_google_verified"] == True
-assert res_g2["user"]["verified_email"] == g_email_2
+with patch("app.routers.auth.verify_google_identity", return_value={
+    "sub": g_sub_2, "email": g_email_2, "email_verified": True, "name": g_name_2, "picture": g_pic_1
+}):
+    r_g2 = client.post('/api/auth/google', json={
+        "id_token": "tok_2",
+        "role": "broker",
+        "phone": "+919844455566",
+        "company": "Vikram Machinery Exchange"
+    })
+    assert r_g2.status_code == 200, f"Google broker registration failed: {r_g2.text}"
+    res_g2 = r_g2.json()
+    assert res_g2["needs_role_selection"] == False
+    assert res_g2["user"]["role"] == "broker"
+    assert res_g2["user"]["is_google_verified"] == True
+    assert res_g2["user"]["verified_email"] == g_email_2
 print("Test 13 Passed: Google registration with preset role 'broker' succeeded in one step.")
 
 # 14. Strict Rejection of 'admin' Role During Google Onboarding
 g_sub_3 = f"goog_sub_{int(time.time())}_3"
 g_email_3 = f"hacker.{int(time.time())}@gmail.com"
-g_token_3 = f"test_google_{g_sub_3}___{g_email_3}___Hacker"
 
-r_g3_illegal = client.post('/api/auth/google', json={
-    "id_token": g_token_3,
-    "role": "admin"
-})
-assert r_g3_illegal.status_code == 400, "Admin role in Google login must be rejected"
-assert "buyer" in r_g3_illegal.json()["detail"].lower() and "broker" in r_g3_illegal.json()["detail"].lower()
+with patch("app.routers.auth.verify_google_identity", return_value={
+    "sub": g_sub_3, "email": g_email_3, "email_verified": True, "name": "Hacker", "picture": None
+}):
+    r_g3_illegal = client.post('/api/auth/google', json={
+        "id_token": "tok_3",
+        "role": "admin"
+    })
+    assert r_g3_illegal.status_code == 400, "Admin role in Google login must be rejected"
+    assert "buyer" in r_g3_illegal.json()["detail"].lower() and "broker" in r_g3_illegal.json()["detail"].lower()
 
 r_g3_illegal_complete = client.post('/api/auth/google/complete-registration', json={
-    "google_sub": g_sub_3,
-    "email": g_email_3,
-    "name": "Hacker",
+    "onboarding_token": g1_onboarding_token,
     "role": "admin"
 })
-assert r_g3_illegal_complete.status_code == 422 or r_g3_illegal_complete.status_code == 400, "Admin role in complete-registration must be rejected"
+assert r_g3_illegal_complete.status_code in (400, 422), "Admin role in complete-registration must be rejected"
 print("Test 14 Passed: Attempting to claim 'admin' role via Google auth was strictly rejected (HTTP 400/422).")
 
 # 15. Link Existing Email Account to Google Identity
 existing_email = test_email # created in Test 1
 g_sub_4 = f"goog_sub_{int(time.time())}_4"
-g_token_4 = f"test_google_{g_sub_4}___{existing_email}___KarthikLinked"
 
-r_g4 = client.post('/api/auth/google', json={"id_token": g_token_4})
-assert r_g4.status_code == 200, f"Account linking failed: {r_g4.text}"
-res_g4 = r_g4.json()
-assert res_g4["user"]["email"] == existing_email
-assert res_g4["user"]["google_sub"] == g_sub_4
-assert res_g4["user"]["is_google_verified"] == True
-assert res_g4["user"]["verified_email"] == existing_email
+with patch("app.routers.auth.verify_google_identity", return_value={
+    "sub": g_sub_4, "email": existing_email, "email_verified": True, "name": "Karthik Linked", "picture": g_pic_1
+}):
+    r_g4 = client.post('/api/auth/google', json={"id_token": "tok_4"})
+    assert r_g4.status_code == 200, f"Account linking failed: {r_g4.text}"
+    res_g4 = r_g4.json()
+    assert res_g4["user"]["email"] == existing_email
+    assert res_g4["user"]["google_sub"] == g_sub_4
+    assert res_g4["user"]["is_google_verified"] == True
+    assert res_g4["user"]["verified_email"] == existing_email
 print("Test 15 Passed: Existing email account successfully linked to Google Identity via google_sub.")
 
-# 16. Google Verified Email Immutability
+# 16. Google Verified Email Immutability & Logout / Unauthorized Guard
 g1_headers = {"Authorization": f"Bearer {g1_token}"}
 r_change_email = client.put('/api/auth/profile', json={
     "email": "tampered_email@fake.com",
     "name": "Alex Updated"
 }, headers=g1_headers)
-# In profile update, verify email cannot be changed
 r_me = client.get('/api/auth/me', headers=g1_headers)
 assert r_me.status_code == 200
 assert r_me.json()["email"] == g_email_1, "Google verified email must not be altered via regular profile update"
 assert r_me.json()["verified_email"] == g_email_1
-print("Test 16 Passed: Google verified email remains immutable.")
+assert client.post('/api/auth/logout').status_code == 200
+assert client.get('/api/auth/me').status_code == 401
+print("Test 16 Passed: Google verified email remains immutable, logout & 401 guard verified.")
 
 # 17. Auth Providers & Forgot / Reset Password OTP Flow
 r_prov = client.get('/api/auth/providers')

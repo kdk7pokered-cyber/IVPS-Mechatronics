@@ -24,7 +24,7 @@ class User(Base):
     verification_otp = Column(String(10), nullable=True)
     otp_expires_at = Column(DateTime, nullable=True)
     is_active = Column(Boolean, default=True)
-    profile_image = Column(String(255), nullable=True)
+    profile_image = Column(Text, nullable=True)
     business_description = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 

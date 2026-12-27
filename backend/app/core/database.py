@@ -102,6 +102,7 @@ def ensure_db_schema():
                 conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(100);"))
                 conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS verified_email VARCHAR(150);"))
                 conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_google_verified BOOLEAN DEFAULT FALSE;"))
+                conn.execute(text("ALTER TABLE users ALTER COLUMN profile_image TYPE TEXT;"))
                 conn.commit()
         except Exception:
             pass

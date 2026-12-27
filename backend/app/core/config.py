@@ -30,7 +30,7 @@ class Settings(BaseModel):
     # Google OAuth 2.0 / OpenID Connect Configuration
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8000/auth/callback")
+    GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:5173/auth/callback")
     GOOGLE_AUTH_URL: str = "https://accounts.google.com/o/oauth2/v2/auth"
     GOOGLE_TOKEN_URL: str = "https://oauth2.googleapis.com/token"
     GOOGLE_USERINFO_URL: str = "https://openidconnect.googleapis.com/v1/userinfo"
@@ -38,13 +38,13 @@ class Settings(BaseModel):
     # Yahoo OAuth 2.0 / OpenID Connect Configuration
     YAHOO_CLIENT_ID: str = os.getenv("YAHOO_CLIENT_ID", "")
     YAHOO_CLIENT_SECRET: str = os.getenv("YAHOO_CLIENT_SECRET", "")
-    YAHOO_REDIRECT_URI: str = os.getenv("YAHOO_REDIRECT_URI", "http://localhost:8000/auth/callback")
+    YAHOO_REDIRECT_URI: str = os.getenv("YAHOO_REDIRECT_URI", "http://localhost:5173/auth/callback")
     YAHOO_AUTH_URL: str = "https://api.login.yahoo.com/oauth2/request_auth"
     YAHOO_TOKEN_URL: str = "https://api.login.yahoo.com/oauth2/get_token"
     YAHOO_USERINFO_URL: str = "https://api.login.yahoo.com/openid/v1/userinfo"
 
     # Frontend base URL for redirect callbacks
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:8000")
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
     
     # Uploads directory
     UPLOAD_DIR: str = "/tmp/ivps_uploads"

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { Lock, ArrowRight, Cog } from 'lucide-react';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -25,6 +26,7 @@ import { WishlistPage } from './pages/WishlistPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { AuthCallbackPage } from './pages/AuthCallbackPage';
 
 const VIEW_PATHS: Record<string, string> = {
   landing: '/',
@@ -41,7 +43,8 @@ const VIEW_PATHS: Record<string, string> = {
   wishlist: '/wishlist',
   dashboard: '/dashboard',
   login: '/login',
-  register: '/register'
+  register: '/register',
+  'auth-callback': '/auth/callback'
 };
 
 const VIEW_SEO: Record<string, { title: string; description: string }> = {
@@ -111,11 +114,70 @@ const VIEW_SEO: Record<string, { title: string; description: string }> = {
   register: {
     title: 'Register Account | IVPS Mechatronics',
     description: 'Create an Industrial Buyer or Certified Broker account on IVPS Mechatronics.'
+  },
+  'auth-callback': {
+    title: 'Completing Sign In | IVPS Mechatronics',
+    description: 'Verifying Google OAuth 2.0 session with IVPS Mechatronics servers.'
   }
 };
 
+function ProtectedRoute({
+  view,
+  onNavigate,
+  children
+}: {
+  view: string;
+  onNavigate: (view: string) => void;
+  children: React.ReactNode;
+}) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-28 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center">
+          <Cog className="w-6 h-6 animate-spin" />
+        </div>
+        <p className="text-xs font-mono text-slate-400">Verifying authenticated session...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center">
+          <Lock className="w-8 h-8" />
+        </div>
+        <h2 className="font-display text-2xl font-black text-white">Authentication Required</h2>
+        <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+          Sign in with your verified Google or IVPS Mechatronics account to access this protected workspace.
+        </p>
+        <div className="flex items-center justify-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              sessionStorage.setItem('ivps_post_login_view', view);
+              onNavigate('login');
+            }}
+            className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition inline-flex items-center gap-2 shadow-lg shadow-amber-500/20"
+          >
+            <span>Sign In to Continue</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
 function parseRouteFromLocation(): { view: string; machineId: number | null } {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/auth/callback') {
+    return { view: 'auth-callback', machineId: null };
+  }
   const machineMatch = path.match(/^\/machines\/(\d+)$/);
   if (machineMatch) {
     return { view: 'machine-detail', machineId: Number(machineMatch[1]) };
@@ -129,7 +191,6 @@ function parseRouteFromLocation(): { view: string; machineId: number | null } {
 }
 
 function AppShell() {
-  const { handleOAuthCallback } = useAuth();
   const initialRoute = parseRouteFromLocation();
 
   const [currentView, setCurrentView] = useState<string>(initialRoute.view);
@@ -160,37 +221,6 @@ function AppShell() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Handle OAuth 2.0 callback URL if redirected from Google or Yahoo
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-    const state = params.get('state');
-    const providerParam = params.get('provider') || sessionStorage.getItem('ivps_oauth_provider');
-
-    if (
-      window.location.pathname.includes('/auth/callback') &&
-      code &&
-      state &&
-      (providerParam === 'google' || providerParam === 'yahoo')
-    ) {
-      sessionStorage.removeItem('ivps_oauth_provider');
-      handleOAuthCallback({
-        provider: providerParam,
-        code,
-        state
-      })
-        .then((res) => {
-          const nextView = res.access_token && res.user ? 'dashboard' : 'login';
-          window.history.replaceState({}, document.title, VIEW_PATHS[nextView]);
-          setCurrentView(nextView);
-        })
-        .catch(() => {
-          window.history.replaceState({}, document.title, '/login');
-          setCurrentView('login');
-        });
-    }
-  }, []);
-
   const syncUrl = (view: string, machineId?: number | null) => {
     const nextPath =
       view === 'machine-detail' && machineId
@@ -204,14 +234,18 @@ function AppShell() {
   const handleNavigate = (view: string, idOrParams?: any, filterState?: any, tab?: string) => {
     if (view === 'login' && currentView === 'machine-detail' && selectedMachineId) {
       setReturnTarget({ view: 'machine-detail', machineId: selectedMachineId });
+      sessionStorage.setItem('ivps_post_login_view', 'machine-detail');
+      sessionStorage.setItem('ivps_post_login_id', String(selectedMachineId));
     } else if (view === 'dashboard' && returnTarget) {
       setCurrentView(returnTarget.view);
       if (returnTarget.machineId) setSelectedMachineId(returnTarget.machineId);
       syncUrl(returnTarget.view, returnTarget.machineId);
       setReturnTarget(null);
+      sessionStorage.removeItem('ivps_post_login_view');
+      sessionStorage.removeItem('ivps_post_login_id');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
-    } else if (view !== 'login' && view !== 'register') {
+    } else if (view !== 'login' && view !== 'register' && view !== 'auth-callback') {
       setReturnTarget(null);
     }
 
@@ -321,7 +355,9 @@ function AppShell() {
 
           {currentView === 'sell' && (
             <PageTransition viewKey="sell">
-              <SellMachinePage onNavigate={handleNavigate} />
+              <ProtectedRoute view="sell" onNavigate={handleNavigate}>
+                <SellMachinePage onNavigate={handleNavigate} />
+              </ProtectedRoute>
             </PageTransition>
           )}
 
@@ -333,16 +369,20 @@ function AppShell() {
 
           {currentView === 'wishlist' && (
             <PageTransition viewKey="wishlist">
-              <WishlistPage onNavigate={handleNavigate} />
+              <ProtectedRoute view="wishlist" onNavigate={handleNavigate}>
+                <WishlistPage onNavigate={handleNavigate} />
+              </ProtectedRoute>
             </PageTransition>
           )}
 
           {currentView === 'dashboard' && (
             <PageTransition viewKey="dashboard">
-              <DashboardPage
-                onNavigate={handleNavigate}
-                initialTab={dashboardTab}
-              />
+              <ProtectedRoute view="dashboard" onNavigate={handleNavigate}>
+                <DashboardPage
+                  onNavigate={handleNavigate}
+                  initialTab={dashboardTab}
+                />
+              </ProtectedRoute>
             </PageTransition>
           )}
 
@@ -358,6 +398,12 @@ function AppShell() {
                 onNavigate={handleNavigate}
                 initialEmail={registerEmail}
               />
+            </PageTransition>
+          )}
+
+          {currentView === 'auth-callback' && (
+            <PageTransition viewKey="auth-callback">
+              <AuthCallbackPage onNavigate={handleNavigate} />
             </PageTransition>
           )}
         </AnimatePresence>

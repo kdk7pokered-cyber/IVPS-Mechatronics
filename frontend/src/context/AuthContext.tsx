@@ -35,9 +35,10 @@ interface AuthContextType {
     company?: string;
   }) => Promise<GoogleAuthResponse>;
   completeGoogleRegistration: (data: {
-    google_sub: string;
-    email: string;
-    name: string;
+    onboarding_token: string;
+    google_sub?: string;
+    email?: string;
+    name?: string;
     role: 'buyer' | 'broker';
     phone?: string;
     company?: string;
@@ -80,6 +81,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     refreshUser();
+  }, []);
+
+  useEffect(() => {
+    const onAuthExpired = () => {
+      localStorage.removeItem('ivps_token');
+      setToken(null);
+      setUser(null);
+      showToast('Your session has expired. Please sign in again.', 'error');
+    };
+    window.addEventListener('ivps:auth-expired', onAuthExpired);
+    return () => window.removeEventListener('ivps:auth-expired', onAuthExpired);
   }, []);
 
   const login = async (email: string, pass: string) => {
@@ -223,9 +235,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const completeGoogleRegistration = async (data: {
-    google_sub: string;
-    email: string;
-    name: string;
+    onboarding_token: string;
+    google_sub?: string;
+    email?: string;
+    name?: string;
     role: 'buyer' | 'broker';
     phone?: string;
     company?: string;
@@ -266,7 +279,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         localStorage.setItem('ivps_token', res.access_token);
         setToken(res.access_token);
         setUser(res.user);
-        const providerName = (res.provider || data.provider).toUpperCase();
+        const providerName = (res.provider || data.provider || 'OAuth').toUpperCase();
         showToast(`Welcome back, ${res.user.name}! (${providerName} Verified)`, 'success');
       }
       return res;
@@ -286,7 +299,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         localStorage.setItem('ivps_token', res.access_token);
         setToken(res.access_token);
         setUser(res.user);
-        const providerName = (res.provider || data.provider).toUpperCase();
+        const providerName = (res.provider || data.provider || 'OAuth').toUpperCase();
         showToast(`Welcome to IVPS Mechatronics, ${res.user.name}! Account verified with ${providerName}.`, 'success');
       }
       return res;
@@ -299,7 +312,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = () => {
+    api.logout().catch(() => {
+      // Ignore network failures during client session clear
+    });
+    const gsi = (window as any).google?.accounts?.id;
+    if (gsi && typeof gsi.disableAutoSelect === 'function') {
+      gsi.disableAutoSelect();
+    }
     localStorage.removeItem('ivps_token');
+    sessionStorage.removeItem('ivps_oauth_provider');
+    sessionStorage.removeItem('ivps_post_login_path');
     setToken(null);
     setUser(null);
     showToast('You have been logged out.', 'info');

@@ -63,8 +63,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const productsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.profile_image]);
 
   const role = user?.role;
   const isProductsActive = ['products', 'new-machines', 'used-machines', 'compare', 'wishlist', 'machine-detail'].includes(currentView);
@@ -254,11 +259,21 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                   className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-amber-500/40 text-sm transition"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 font-black flex items-center justify-center text-xs">
-                    {user.name.charAt(0)}
-                  </div>
+                  {user.profile_image && !avatarFailed ? (
+                    <img
+                      src={user.profile_image}
+                      alt={user.name}
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarFailed(true)}
+                      className="w-7 h-7 rounded-lg object-cover border border-amber-500/35"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 font-black flex items-center justify-center text-xs">
+                      {user.name.charAt(0)}
+                    </div>
+                  )}
                   <div className="text-left hidden xl:block">
-                    <div className="text-xs font-bold text-slate-100 leading-tight max-w-[100px] truncate">
+                    <div className="text-xs font-bold text-slate-100 leading-tight max-w-[110px] truncate">
                       {user.name}
                     </div>
                     <div className="text-[10px] text-amber-400 font-mono capitalize">{role}</div>
@@ -272,19 +287,39 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
                       initial={{ opacity: 0, y: 8, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                      className="absolute right-0 mt-2 w-64 titanium-panel rounded-2xl shadow-2xl py-2 z-50 overflow-hidden"
+                      className="absolute right-0 mt-2 w-72 titanium-panel rounded-2xl shadow-2xl py-2 z-50 overflow-hidden"
                     >
-                      <div className="px-4 py-3 border-b border-slate-800/80 bg-slate-950/50">
-                        <p className="text-xs font-bold text-white truncate">{user.email}</p>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 uppercase">
-                            {role}
-                          </span>
-                          {user.is_verified && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 flex items-center gap-1">
-                              <ShieldCheck className="w-3 h-3" /> Verified
+                      <div className="px-4 py-3 border-b border-slate-800/80 bg-slate-950/50 flex items-center gap-3">
+                        {user.profile_image && !avatarFailed ? (
+                          <img
+                            src={user.profile_image}
+                            alt={user.name}
+                            referrerPolicy="no-referrer"
+                            onError={() => setAvatarFailed(true)}
+                            className="w-10 h-10 rounded-full object-cover border border-amber-500/35 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 font-black flex items-center justify-center text-sm shrink-0">
+                            {user.name.charAt(0)}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-white truncate">{user.name}</p>
+                          <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 uppercase">
+                              {role}
                             </span>
-                          )}
+                            {user.is_google_verified ? (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 flex items-center gap-1">
+                                <ShieldCheck className="w-3 h-3" /> Google Verified
+                              </span>
+                            ) : user.is_verified ? (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 flex items-center gap-1">
+                                <ShieldCheck className="w-3 h-3" /> Verified
+                              </span>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
 

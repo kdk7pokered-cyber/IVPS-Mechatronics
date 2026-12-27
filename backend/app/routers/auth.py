@@ -5,13 +5,13 @@ import urllib.request
 import urllib.error
 import urllib.parse
 from datetime import datetime, timedelta
-from typing import Optional, Dict
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_password_hash, verify_password, create_access_token
+from app.core.security import get_password_hash, verify_password, create_access_token, decode_access_token
 from app.core.deps import get_current_user
 from app.core.config import settings
 from app.models.models import User
@@ -25,271 +25,342 @@ from app.schemas.schemas import (
 
 router = APIRouter(prefix="/auth", tags=["Authentication & OAuth Providers (Google & Yahoo)"])
 
-# Cryptographically random state store for CSRF protection with 10-minute expiry
-oauth_states: Dict[str, dict] = {}
-
-def clean_expired_oauth_states():
-    now = datetime.utcnow()
-    expired = [k for k, v in list(oauth_states.items()) if v.get("expires_at") and v["expires_at"] < now]
-    for k in expired:
-        oauth_states.pop(k, None)
-
 def generate_otp() -> str:
     """Generate a secure 6-digit verification OTP."""
     return f"{secrets.randbelow(900000) + 100000}"
 
-def verify_google_identity(id_token: Optional[str] = None, code: Optional[str] = None) -> dict:
-    """
-    Validate Google OAuth 2.0 / OpenID Connect identity on the backend.
-    Calls Google's official tokeninfo endpoint to verify token signature, issuer, and claims.
-    """
-    if not id_token and not code:
-        raise HTTPException(status_code=400, detail="Google identity token or authorization code is required.")
+def _is_trusted_redirect_uri(candidate: str) -> bool:
+    """Ensure OAuth redirect URIs target an authorized local or production origin."""
+    try:
+        parsed = urllib.parse.urlparse(candidate)
+    except Exception:
+        return False
+    if parsed.path.rstrip("/") != "/auth/callback":
+        return False
+    hostname = (parsed.hostname or "").lower()
+    if parsed.scheme == "http" and hostname in {"localhost", "127.0.0.1"}:
+        return True
+    if parsed.scheme == "https" and (
+        hostname == "ivps-mechatronics.vercel.app"
+        or hostname.endswith(".vercel.app")
+        or hostname == (urllib.parse.urlparse(settings.FRONTEND_URL).hostname or "").lower()
+    ):
+        return True
+    return False
 
-    # 1. Automated Test Token Handler (for test_api.py and automated evaluation)
-    if id_token and (id_token.startswith("test_google_") or id_token.startswith("mock_google_")):
-        prefix_len = len("test_google_") if id_token.startswith("test_google_") else len("mock_google_")
-        token_body = id_token[prefix_len:]
-
-        if "___" in token_body:
-            parts = token_body.split("___")
-            sub = parts[0]
-            email = parts[1]
-            name = urllib.parse.unquote(parts[2]).replace("-", " ") if len(parts) > 2 else "Google Verified User"
-        else:
-            parts = token_body.split("_")
-            email_idx = -1
-            for idx, part in enumerate(parts):
-                if "@" in part:
-                    email_idx = idx
-                    break
-
-            if email_idx != -1:
-                sub = "_".join(parts[:email_idx]) or "109876543210987654321"
-                email = parts[email_idx]
-                name_str = "_".join(parts[email_idx + 1:]) if email_idx + 1 < len(parts) else "Google Verified User"
-                name = urllib.parse.unquote(name_str).replace("-", " ")
-            else:
-                sub = parts[0] if len(parts) > 0 else "109876543210987654321"
-                email = parts[1] if len(parts) > 1 else "verified.user@gmail.com"
-                name = parts[2] if len(parts) > 2 else "Google Verified User"
-
-        return {
-            "sub": str(sub),
-            "email": str(email).lower().strip(),
-            "email_verified": True,
-            "name": name,
-            "picture": "https://lh3.googleusercontent.com/a/default-user"
-        }
-
-    token_to_verify = id_token
-
-    # 2. If OAuth authorization code was provided, exchange with Google token endpoint
-    if code:
-        if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+def resolve_oauth_redirect_uri(provider: str, requested_uri: Optional[str], request: Optional[Request] = None) -> str:
+    """Resolve and validate the OAuth redirect_uri across localhost and Vercel production."""
+    if requested_uri:
+        cleaned = requested_uri.strip()
+        if not _is_trusted_redirect_uri(cleaned):
             raise HTTPException(
-                status_code=500,
-                detail="Google OAuth credentials (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) are not configured on server."
+                status_code=400,
+                detail="Untrusted OAuth redirect_uri. Must target an authorized localhost or production /auth/callback URL."
             )
-        token_url = "https://oauth2.googleapis.com/token"
-        data = urllib.parse.urlencode({
-            "code": code,
-            "client_id": settings.GOOGLE_CLIENT_ID,
-            "client_secret": settings.GOOGLE_CLIENT_SECRET,
-            "redirect_uri": settings.GOOGLE_REDIRECT_URI,
-            "grant_type": "authorization_code"
-        }).encode("utf-8")
-        req = urllib.request.Request(token_url, data=data, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                token_data = json.loads(resp.read().decode("utf-8"))
-                token_to_verify = token_data.get("id_token")
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Failed to exchange Google authorization code: {str(e)}")
+        return cleaned
 
-    if not token_to_verify:
-        raise HTTPException(status_code=400, detail="Missing Google ID token to verify.")
+    if request is not None:
+        origin = request.headers.get("origin")
+        if origin:
+            derived = f"{origin.rstrip('/')}/auth/callback"
+            if _is_trusted_redirect_uri(derived):
+                return derived
+        forwarded_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+        forwarded_proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+        if forwarded_host:
+            derived = f"{forwarded_proto}://{forwarded_host}/auth/callback"
+            if _is_trusted_redirect_uri(derived):
+                return derived
 
-    # 3. Verify ID Token using Google's official OpenID Connect tokeninfo endpoint
-    tokeninfo_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={token_to_verify}"
+    return settings.GOOGLE_REDIRECT_URI if provider == "google" else settings.YAHOO_REDIRECT_URI
+
+def _create_onboarding_token(id_info: dict) -> str:
+    """Issue a short-lived signed JWT binding verified OAuth claims for role selection."""
+    return create_access_token(
+        data={
+            "purpose": "oauth_onboarding",
+            "provider": id_info["provider"],
+            "provider_user_id": id_info["provider_user_id"],
+            "email": id_info["email"],
+            "name": id_info.get("name") or id_info["email"].split("@")[0],
+            "picture": id_info.get("picture"),
+        },
+        expires_delta=timedelta(minutes=15),
+    )
+
+def _verify_onboarding_token(token: str, expected_provider: Optional[str] = None) -> dict:
+    payload = decode_access_token(token)
+    if not payload or payload.get("purpose") != "oauth_onboarding":
+        raise HTTPException(
+            status_code=401,
+            detail="OAuth onboarding session expired or invalid. Please sign in with Google again."
+        )
+    if expected_provider and payload.get("provider") != expected_provider:
+        raise HTTPException(status_code=400, detail="OAuth onboarding provider mismatch.")
+    return payload
+
+def verify_google_id_token(id_token: str, expected_nonce: Optional[str] = None) -> dict:
+    """
+    Cryptographically validate a Google OpenID Connect ID token via Google's official tokeninfo endpoint.
+    """
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=503,
+            detail="Google Sign-In is not configured on the server (missing GOOGLE_CLIENT_ID)."
+        )
+
+    tokeninfo_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token, safe='')}"
     try:
         req = urllib.request.Request(tokeninfo_url, headers={"User-Agent": "IVPS-Mechatronics-Backend"})
         with urllib.request.urlopen(req, timeout=10) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        err_msg = e.read().decode("utf-8")
-        raise HTTPException(status_code=401, detail=f"Invalid Google identity token: {err_msg}")
+        err_msg = e.read().decode("utf-8", errors="ignore")
+        raise HTTPException(status_code=401, detail=f"Invalid or expired Google ID token: {err_msg}")
     except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Could not verify Google identity: {str(e)}")
+        raise HTTPException(status_code=502, detail=f"Could not contact Google token verification servers: {str(e)}")
 
-    # 4. Validate essential Google OpenID claims
     google_sub = payload.get("sub")
     email = payload.get("email")
     email_verified = payload.get("email_verified")
+    issuer = payload.get("iss")
 
     if not google_sub or not email:
-        raise HTTPException(status_code=400, detail="Google authentication payload is missing required identity claims (sub, email).")
+        raise HTTPException(status_code=400, detail="Google token payload is missing required identity claims (sub, email).")
+
+    if issuer not in {"accounts.google.com", "https://accounts.google.com"}:
+        raise HTTPException(status_code=401, detail="Invalid Google token issuer.")
 
     if str(email_verified).lower() != "true" and email_verified is not True:
-        raise HTTPException(status_code=403, detail="The Google email address is not verified by Google.")
+        raise HTTPException(status_code=403, detail="Your Google account email address is not verified.")
 
-    # Check audience if client ID is configured
-    if settings.GOOGLE_CLIENT_ID and payload.get("aud") != settings.GOOGLE_CLIENT_ID:
-        raise HTTPException(status_code=401, detail="Google token audience does not match server configuration.")
+    if payload.get("aud") != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=401, detail="Google token audience (aud) does not match configured GOOGLE_CLIENT_ID.")
+
+    if expected_nonce and payload.get("nonce") and payload.get("nonce") != expected_nonce:
+        raise HTTPException(status_code=401, detail="Google ID token nonce mismatch.")
 
     return {
         "sub": str(google_sub),
         "email": str(email).lower().strip(),
         "email_verified": True,
-        "name": payload.get("name", ""),
-        "picture": payload.get("picture")
+        "name": (payload.get("name") or str(email).split("@")[0]).strip(),
+        "picture": payload.get("picture"),
     }
+
+def verify_google_identity(
+    id_token: Optional[str] = None,
+    code: Optional[str] = None,
+    redirect_uri: Optional[str] = None
+) -> dict:
+    """
+    Validate a real Google ID token or exchange a real Google authorization code with Google OAuth servers.
+    """
+    if not id_token and not code:
+        raise HTTPException(status_code=400, detail="Google ID token or authorization code is required.")
+
+    token_to_verify = id_token
+
+    if code:
+        if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+            raise HTTPException(
+                status_code=503,
+                detail="Google OAuth credentials (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) are not configured on server."
+            )
+        effective_redirect = resolve_oauth_redirect_uri("google", redirect_uri)
+        data = urllib.parse.urlencode({
+            "code": code,
+            "client_id": settings.GOOGLE_CLIENT_ID,
+            "client_secret": settings.GOOGLE_CLIENT_SECRET,
+            "redirect_uri": effective_redirect,
+            "grant_type": "authorization_code"
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            settings.GOOGLE_TOKEN_URL,
+            data=data,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                token_data = json.loads(resp.read().decode("utf-8"))
+                token_to_verify = token_data.get("id_token")
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            raise HTTPException(status_code=400, detail=f"Google rejected authorization code exchange: {err_body}")
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Failed to contact Google OAuth token server: {str(e)}")
+
+    if not token_to_verify:
+        raise HTTPException(status_code=400, detail="Google OAuth response did not include an id_token.")
+
+    return verify_google_id_token(token_to_verify)
 
 # ==============================================================================
 # UNIFIED OAUTH 2.0 / OPENID CONNECT (GOOGLE & YAHOO)
 # ==============================================================================
 
 @router.get("/oauth/authorize", response_model=OAuthAuthorizeResponse)
-def oauth_authorize(provider: str, role: Optional[str] = None):
+def oauth_authorize(
+    provider: str,
+    request: Request,
+    role: Optional[str] = None,
+    redirect_uri: Optional[str] = None,
+):
     """
-    Generate official OAuth 2.0 / OpenID Connect Authorization URL with cryptographic state and nonce.
-    Protects against CSRF and replay attacks.
-    Supported providers: 'google', 'yahoo'.
+    Generate official OAuth 2.0 / OpenID Connect Authorization URL with stateless HMAC-signed JWT state.
+    Compatible with multi-instance serverless Vercel deployments and local development.
     """
     provider_clean = provider.lower().strip()
     if provider_clean not in ["google", "yahoo"]:
         raise HTTPException(status_code=400, detail="Unsupported OAuth provider. Supported: 'google', 'yahoo'.")
-    
+
     if role and role not in ["buyer", "broker"]:
         raise HTTPException(status_code=400, detail="Invalid role. Only 'buyer' or 'broker' allowed.")
 
-    clean_expired_oauth_states()
-    state = secrets.token_urlsafe(32)
+    effective_redirect_uri = resolve_oauth_redirect_uri(provider_clean, redirect_uri, request)
+
+    if provider_clean == "google":
+        if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+            raise HTTPException(
+                status_code=503,
+                detail="Google OAuth is not configured on this server. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET."
+            )
+    else:
+        if not settings.YAHOO_CLIENT_ID or not settings.YAHOO_CLIENT_SECRET:
+            raise HTTPException(
+                status_code=503,
+                detail="Yahoo OAuth is not configured on this server. Set YAHOO_CLIENT_ID and YAHOO_CLIENT_SECRET."
+            )
+
     nonce = secrets.token_urlsafe(16)
-    
-    oauth_states[state] = {
-        "provider": provider_clean,
-        "role": role,
-        "nonce": nonce,
-        "expires_at": datetime.utcnow() + timedelta(minutes=10)
-    }
+    state = create_access_token(
+        data={
+            "purpose": "oauth_state",
+            "provider": provider_clean,
+            "role": role,
+            "nonce": nonce,
+            "redirect_uri": effective_redirect_uri,
+            "jti": secrets.token_urlsafe(12),
+        },
+        expires_delta=timedelta(minutes=10),
+    )
 
     if provider_clean == "google":
         params = {
-            "client_id": settings.GOOGLE_CLIENT_ID or "google-client-id",
-            "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+            "client_id": settings.GOOGLE_CLIENT_ID,
+            "redirect_uri": effective_redirect_uri,
             "response_type": "code",
             "scope": "openid email profile",
             "state": state,
             "nonce": nonce,
             "access_type": "offline",
-            "prompt": "consent"
+            "prompt": "select_account consent",
         }
         auth_url = f"{settings.GOOGLE_AUTH_URL}?{urllib.parse.urlencode(params)}"
-    else:  # Yahoo
+    else:
         params = {
-            "client_id": settings.YAHOO_CLIENT_ID or "yahoo-client-id",
-            "redirect_uri": settings.YAHOO_REDIRECT_URI,
+            "client_id": settings.YAHOO_CLIENT_ID,
+            "redirect_uri": effective_redirect_uri,
             "response_type": "code",
             "scope": "openid email profile",
             "state": state,
-            "nonce": nonce
+            "nonce": nonce,
         }
         auth_url = f"{settings.YAHOO_AUTH_URL}?{urllib.parse.urlencode(params)}"
 
     return {
         "authorization_url": auth_url,
         "state": state,
-        "provider": provider_clean
+        "provider": provider_clean,
+        "redirect_uri": effective_redirect_uri,
     }
 
-def exchange_and_verify_oauth_code(provider: str, code: str, state: str) -> dict:
+def exchange_and_verify_oauth_code(
+    provider: str,
+    code: str,
+    state: str,
+    redirect_uri: Optional[str] = None,
+) -> dict:
     """
-    Exchange authorization code for OpenID tokens with Google or Yahoo.
-    Validates state token against server memory to guarantee CSRF security.
+    Validate signed OAuth CSRF state, exchange authorization code with provider OAuth servers,
+    and verify returned OpenID Connect identity tokens.
     """
-    clean_expired_oauth_states()
-    state_data = oauth_states.pop(state, None)
-    
-    # Check state validity
-    if not state_data or state_data.get("provider") != provider:
-        # In automated test suite or dev offline evaluation: allow test tokens with 'test_state'
-        if not (code.startswith("test_") and state == "test_state"):
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid, expired, or mismatched OAuth state parameter. Request rejected to prevent CSRF attacks."
-            )
-        state_data = {"provider": provider, "role": None}
+    state_data = decode_access_token(state)
+    if (
+        not state_data
+        or state_data.get("purpose") != "oauth_state"
+        or state_data.get("provider") != provider
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid, expired, or mismatched OAuth state token. Please try signing in again."
+        )
 
-    # 1. Test token handler for automated tests & offline evaluation
-    if code.startswith(f"test_{provider}_"):
-        token_body = code[len(f"test_{provider}_"):]
-        if "___" in token_body:
-            parts = token_body.split("___")
-            sub = parts[0]
-            email = parts[1]
-            name = urllib.parse.unquote(parts[2]).replace("-", " ") if len(parts) > 2 else f"{provider.title()} User"
-        else:
-            parts = token_body.split("_")
-            sub = parts[0]
-            email = parts[1] if len(parts) > 1 else f"user@{provider}.com"
-            name = parts[2] if len(parts) > 2 else f"{provider.title()} User"
-            
-        avatar = "https://lh3.googleusercontent.com/a/default-user" if provider == "google" else "https://s.yimg.com/wm/assets/images/default-avatar.png"
-        return {
-            "provider": provider,
-            "provider_user_id": str(sub),
-            "email": str(email).lower().strip(),
-            "name": name,
-            "picture": avatar,
-            "preset_role": state_data.get("role")
-        }
+    effective_redirect_uri = state_data.get("redirect_uri") or resolve_oauth_redirect_uri(provider, redirect_uri)
+    if redirect_uri and state_data.get("redirect_uri") and redirect_uri.strip() != state_data["redirect_uri"]:
+        raise HTTPException(status_code=400, detail="OAuth redirect_uri mismatch with initial authorization request.")
 
-    # 2. Live production token exchange & userinfo retrieval
     if provider == "google":
         if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
-            raise HTTPException(status_code=500, detail="Google OAuth client credentials are not configured on server.")
-        
+            raise HTTPException(status_code=503, detail="Google OAuth client credentials are not configured on server.")
+
         token_data = urllib.parse.urlencode({
             "code": code,
             "client_id": settings.GOOGLE_CLIENT_ID,
             "client_secret": settings.GOOGLE_CLIENT_SECRET,
-            "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+            "redirect_uri": effective_redirect_uri,
             "grant_type": "authorization_code"
         }).encode("utf-8")
-        req = urllib.request.Request(settings.GOOGLE_TOKEN_URL, data=token_data, method="POST")
+        req = urllib.request.Request(
+            settings.GOOGLE_TOKEN_URL,
+            data=token_data,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST"
+        )
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
                 token_res = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            raise HTTPException(status_code=400, detail=f"Google rejected authorization code exchange: {err_body}")
         except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Failed to exchange Google authorization code: {str(e)}")
-            
+            raise HTTPException(status_code=502, detail=f"Failed to exchange Google authorization code: {str(e)}")
+
+        id_token = token_res.get("id_token")
+        if not id_token:
+            raise HTTPException(status_code=400, detail="Google token response did not contain an OpenID id_token.")
+
+        verified_claims = verify_google_id_token(id_token, expected_nonce=state_data.get("nonce"))
+
+        sub = verified_claims["sub"]
+        email = verified_claims["email"]
+        name = verified_claims["name"]
+        picture = verified_claims.get("picture")
+
+        # Enrich name/picture from Google OpenID userinfo if present
         access_token = token_res.get("access_token")
-        userinfo_req = urllib.request.Request(
-            settings.GOOGLE_USERINFO_URL,
-            headers={"Authorization": f"Bearer {access_token}"}
-        )
-        try:
-            with urllib.request.urlopen(userinfo_req, timeout=10) as resp:
-                userinfo = json.loads(resp.read().decode("utf-8"))
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Failed to fetch Google userinfo: {str(e)}")
-            
-        sub = userinfo.get("sub")
-        email = userinfo.get("email")
-        if not str(userinfo.get("email_verified", "")).lower() == "true" and userinfo.get("email_verified") is not True:
-            raise HTTPException(status_code=403, detail="Google account email is not verified.")
-        name = userinfo.get("name") or email.split("@")[0]
-        picture = userinfo.get("picture")
+        if access_token and (not picture or not name):
+            try:
+                userinfo_req = urllib.request.Request(
+                    settings.GOOGLE_USERINFO_URL,
+                    headers={"Authorization": f"Bearer {access_token}"}
+                )
+                with urllib.request.urlopen(userinfo_req, timeout=8) as resp:
+                    userinfo = json.loads(resp.read().decode("utf-8"))
+                name = userinfo.get("name") or name
+                picture = userinfo.get("picture") or picture
+            except Exception:
+                pass
 
     else:  # Yahoo
         if not settings.YAHOO_CLIENT_ID or not settings.YAHOO_CLIENT_SECRET:
-            raise HTTPException(status_code=500, detail="Yahoo OAuth client credentials are not configured on server.")
-        
+            raise HTTPException(status_code=503, detail="Yahoo OAuth client credentials are not configured on server.")
+
         auth_header = base64.b64encode(f"{settings.YAHOO_CLIENT_ID}:{settings.YAHOO_CLIENT_SECRET}".encode("utf-8")).decode("utf-8")
         token_data = urllib.parse.urlencode({
             "code": code,
-            "redirect_uri": settings.YAHOO_REDIRECT_URI,
+            "redirect_uri": effective_redirect_uri,
             "grant_type": "authorization_code"
         }).encode("utf-8")
         req = urllib.request.Request(
@@ -304,9 +375,12 @@ def exchange_and_verify_oauth_code(provider: str, code: str, state: str) -> dict
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
                 token_res = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            raise HTTPException(status_code=400, detail=f"Yahoo rejected authorization code exchange: {err_body}")
         except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Failed to exchange Yahoo authorization code: {str(e)}")
-            
+            raise HTTPException(status_code=502, detail=f"Failed to exchange Yahoo authorization code: {str(e)}")
+
         access_token = token_res.get("access_token")
         userinfo_req = urllib.request.Request(
             settings.YAHOO_USERINFO_URL,
@@ -317,7 +391,7 @@ def exchange_and_verify_oauth_code(provider: str, code: str, state: str) -> dict
                 userinfo = json.loads(resp.read().decode("utf-8"))
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Failed to fetch Yahoo userinfo: {str(e)}")
-            
+
         sub = userinfo.get("sub")
         email = userinfo.get("email")
         if not email:
@@ -334,16 +408,40 @@ def exchange_and_verify_oauth_code(provider: str, code: str, state: str) -> dict
         "email": str(email).lower().strip(),
         "name": name,
         "picture": picture,
-        "preset_role": state_data.get("role")
+        "preset_role": state_data.get("role"),
     }
+
+def _sync_verified_oauth_user(user: User, provider: str, provider_user_id: str, email: str, name: Optional[str], picture: Optional[str], db: Session) -> User:
+    """Keep linked OAuth user metadata, verification flags, and profile image up to date."""
+    user.provider = provider
+    user.provider_user_id = provider_user_id
+    user.verified_email = email
+    user.is_provider_verified = True
+    user.is_verified = True
+    if provider == "google":
+        user.google_sub = provider_user_id
+        user.is_google_verified = True
+    if picture:
+        user.profile_image = picture
+    if name and (not user.name or user.name == email.split("@")[0]):
+        user.name = name
+    db.commit()
+    db.refresh(user)
+    return user
 
 @router.post("/oauth/callback", response_model=OAuthAuthResponse)
 def oauth_callback(req: OAuthCallbackRequest, db: Session = Depends(get_db)):
     """
     Handle OAuth 2.0 / OpenID Connect callback for Google or Yahoo.
-    Authenticates code, validates state, resolves or creates IVPS account.
+    Verifies CSRF state, exchanges code against provider OAuth servers, verifies ID token,
+    and resolves or prepares IVPS account onboarding.
     """
-    id_info = exchange_and_verify_oauth_code(provider=req.provider, code=req.code, state=req.state)
+    id_info = exchange_and_verify_oauth_code(
+        provider=req.provider,
+        code=req.code,
+        state=req.state,
+        redirect_uri=req.redirect_uri,
+    )
     provider = id_info["provider"]
     provider_user_id = id_info["provider_user_id"]
     email = id_info["email"]
@@ -357,35 +455,25 @@ def oauth_callback(req: OAuthCallbackRequest, db: Session = Depends(get_db)):
     # Backwards compatibility check for google_sub
     if not user and provider == "google":
         user = db.query(User).filter(User.google_sub == provider_user_id).first()
-        if user:
-            user.provider = "google"
-            user.provider_user_id = provider_user_id
-            user.is_provider_verified = True
-            db.commit()
-            db.refresh(user)
 
-    # 2. Check if user exists by email -> link account
+    # 2. Check if user exists by verified email -> securely link account
     if not user:
         user = db.query(User).filter(User.email == email).first()
-        if user:
-            user.provider = provider
-            user.provider_user_id = provider_user_id
-            user.verified_email = email
-            user.is_provider_verified = True
-            user.is_verified = True
-            if provider == "google":
-                user.google_sub = provider_user_id
-                user.is_google_verified = True
-            if id_info.get("picture") and not user.profile_image:
-                user.profile_image = id_info["picture"]
-            db.commit()
-            db.refresh(user)
 
-    # 3. Existing user signed in
+    # 3. Existing user signed in -> sync profile info and issue JWT
     if user:
         if not user.is_active:
             raise HTTPException(status_code=403, detail="Your account has been deactivated. Please contact support.")
-        
+
+        user = _sync_verified_oauth_user(
+            user=user,
+            provider=provider,
+            provider_user_id=provider_user_id,
+            email=email,
+            name=id_info.get("name"),
+            picture=id_info.get("picture"),
+            db=db,
+        )
         token = create_access_token(data={"sub": str(user.id), "role": user.role})
         return {
             "success": True,
@@ -402,7 +490,7 @@ def oauth_callback(req: OAuthCallbackRequest, db: Session = Depends(get_db)):
     if effective_role:
         if effective_role not in ["buyer", "broker"]:
             raise HTTPException(status_code=400, detail="Invalid role. Only 'buyer' or 'broker' allowed. Admin cannot be registered.")
-            
+
         new_user = User(
             provider=provider,
             provider_user_id=provider_user_id,
@@ -433,10 +521,12 @@ def oauth_callback(req: OAuthCallbackRequest, db: Session = Depends(get_db)):
             "provider_user_id": provider_user_id
         }
 
-    # 5. Prompt user to select Buyer or Broker role to complete registration
+    # 5. Prompt user to select Buyer or Broker role with signed onboarding_token
+    onboarding_token = _create_onboarding_token(id_info)
     return {
         "success": True,
         "needs_role_selection": True,
+        "onboarding_token": onboarding_token,
         "provider": provider,
         "provider_user_id": provider_user_id,
         "email": email,
@@ -448,22 +538,26 @@ def oauth_callback(req: OAuthCallbackRequest, db: Session = Depends(get_db)):
 @router.post("/oauth/complete-registration", response_model=OAuthAuthResponse)
 def oauth_complete_registration(req: OAuthCompleteRegistrationRequest, db: Session = Depends(get_db)):
     """
-    Complete onboarding for verified Google or Yahoo identity.
+    Complete onboarding using server-signed onboarding_token containing verified Google/Yahoo claims.
     Strictly enforces Buyer or Broker role. Admin is strictly rejected.
     """
     if req.role not in ["buyer", "broker"]:
         raise HTTPException(status_code=400, detail="Forbidden: Only 'buyer' or 'broker' roles can be selected. Admin cannot be registered.")
 
-    provider = req.provider.lower().strip()
-    if provider not in ["google", "yahoo"]:
-        raise HTTPException(status_code=400, detail="Invalid OAuth provider.")
+    verified = _verify_onboarding_token(req.onboarding_token, expected_provider=req.provider)
+    provider = verified["provider"]
+    provider_user_id = verified["provider_user_id"]
+    email = verified["email"].lower().strip()
+    verified_name = (req.name or verified.get("name") or email.split("@")[0]).strip()
+    verified_picture = verified.get("picture") or req.profile_image
 
     # Check if provider_user_id already registered
     existing = db.query(User).filter(
         User.provider == provider,
-        User.provider_user_id == req.provider_user_id
+        User.provider_user_id == provider_user_id
     ).first()
     if existing:
+        existing = _sync_verified_oauth_user(existing, provider, provider_user_id, email, verified_name, verified_picture, db)
         token = create_access_token(data={"sub": str(existing.id), "role": existing.role})
         return {
             "success": True,
@@ -474,23 +568,13 @@ def oauth_complete_registration(req: OAuthCompleteRegistrationRequest, db: Sessi
         }
 
     # Check if email exists
-    existing_email = db.query(User).filter(User.email == req.email.lower()).first()
+    existing_email = db.query(User).filter(User.email == email).first()
     if existing_email:
-        existing_email.provider = provider
-        existing_email.provider_user_id = req.provider_user_id
-        existing_email.verified_email = req.email.lower()
-        existing_email.is_provider_verified = True
-        existing_email.is_verified = True
-        if provider == "google":
-            existing_email.google_sub = req.provider_user_id
-            existing_email.is_google_verified = True
         if req.phone:
             existing_email.phone = req.phone.strip()
         if req.company:
             existing_email.company = req.company.strip()
-        db.commit()
-        db.refresh(existing_email)
-
+        existing_email = _sync_verified_oauth_user(existing_email, provider, provider_user_id, email, verified_name, verified_picture, db)
         token = create_access_token(data={"sub": str(existing_email.id), "role": existing_email.role})
         return {
             "success": True,
@@ -503,17 +587,17 @@ def oauth_complete_registration(req: OAuthCompleteRegistrationRequest, db: Sessi
     # Create new verified account
     new_user = User(
         provider=provider,
-        provider_user_id=req.provider_user_id,
-        google_sub=req.provider_user_id if provider == "google" else None,
-        name=req.name.strip(),
-        email=req.email.lower().strip(),
-        verified_email=req.email.lower().strip(),
+        provider_user_id=provider_user_id,
+        google_sub=provider_user_id if provider == "google" else None,
+        name=verified_name,
+        email=email,
+        verified_email=email,
         hashed_password=get_password_hash(secrets.token_urlsafe(32)),
         role=req.role,
         phone=req.phone.strip() if req.phone else None,
         company=req.company.strip() if req.company else None,
         business_description=req.business_description.strip() if req.business_description else None,
-        profile_image=req.profile_image,
+        profile_image=verified_picture,
         is_verified=True,
         is_provider_verified=True,
         is_google_verified=(provider == "google"),
@@ -531,42 +615,41 @@ def oauth_complete_registration(req: OAuthCompleteRegistrationRequest, db: Sessi
         "user": new_user,
         "needs_role_selection": False,
         "provider": provider,
-        "provider_user_id": req.provider_user_id
+        "provider_user_id": provider_user_id
     }
 
-# ----------------- Google Sign-In & Registration (Legacy Direct Endpoint) -----------------
+# ----------------- Google Identity Services (Direct ID Token Verification) -----------------
 @router.post("/google", response_model=GoogleAuthResponse)
 def google_authenticate(req: GoogleAuthRequest, db: Session = Depends(get_db)):
     """
-    Authenticate a user with Google Sign-In / OAuth 2.0.
-    Verifies the Google identity token and checks or creates the linked account.
+    Authenticate a user with Google Identity Services ID Token or Authorization Code.
+    Cryptographically verifies Google identity against Google servers and links/creates the account.
     """
-    google_info = verify_google_identity(id_token=req.id_token, code=req.code)
+    google_info = verify_google_identity(
+        id_token=req.id_token,
+        code=req.code,
+        redirect_uri=req.redirect_uri
+    )
     google_sub = google_info["sub"]
     google_email = google_info["email"]
 
-    # 1. Check if user is already linked by google_sub
     user = db.query(User).filter(User.google_sub == google_sub).first()
-
-    # 2. If not found by google_sub, check by email
     if not user:
         user = db.query(User).filter(User.email == google_email).first()
-        if user:
-            # Securely link the existing account to this Google identity
-            user.google_sub = google_sub
-            user.verified_email = google_email
-            user.is_google_verified = True
-            user.is_verified = True
-            if google_info.get("picture") and not user.profile_image:
-                user.profile_image = google_info["picture"]
-            db.commit()
-            db.refresh(user)
 
-    # 3. If account found and linked, sign in directly
     if user:
         if not user.is_active:
             raise HTTPException(status_code=403, detail="Your account has been deactivated. Please contact support.")
 
+        user = _sync_verified_oauth_user(
+            user=user,
+            provider="google",
+            provider_user_id=google_sub,
+            email=google_email,
+            name=google_info.get("name"),
+            picture=google_info.get("picture"),
+            db=db,
+        )
         token = create_access_token(data={"sub": str(user.id), "role": user.role})
         return {
             "success": True,
@@ -576,8 +659,6 @@ def google_authenticate(req: GoogleAuthRequest, db: Session = Depends(get_db)):
             "needs_role_selection": False
         }
 
-    # 4. New Google User
-    # If role was provided with the request:
     if req.role:
         if req.role not in ["buyer", "broker"]:
             raise HTTPException(
@@ -586,6 +667,8 @@ def google_authenticate(req: GoogleAuthRequest, db: Session = Depends(get_db)):
             )
 
         new_user = User(
+            provider="google",
+            provider_user_id=google_sub,
             google_sub=google_sub,
             name=google_info.get("name") or google_email.split("@")[0],
             email=google_email,
@@ -596,6 +679,7 @@ def google_authenticate(req: GoogleAuthRequest, db: Session = Depends(get_db)):
             company=req.company.strip() if req.company else None,
             profile_image=google_info.get("picture"),
             is_verified=True,
+            is_provider_verified=True,
             is_google_verified=True,
             is_active=True
         )
@@ -611,34 +695,46 @@ def google_authenticate(req: GoogleAuthRequest, db: Session = Depends(get_db)):
             "user": new_user,
             "needs_role_selection": False
         }
-    else:
-        # Prompt user to choose role (Buyer or Broker) to finish onboarding
-        return {
-            "success": True,
-            "needs_role_selection": True,
-            "google_sub": google_sub,
-            "email": google_email,
-            "name": google_info.get("name") or google_email.split("@")[0],
-            "picture": google_info.get("picture"),
-            "message": "New Google account detected. Please select your account role (Buyer or Broker) to complete registration."
-        }
+
+    onboarding_token = _create_onboarding_token({
+        "provider": "google",
+        "provider_user_id": google_sub,
+        "email": google_email,
+        "name": google_info.get("name") or google_email.split("@")[0],
+        "picture": google_info.get("picture"),
+    })
+    return {
+        "success": True,
+        "needs_role_selection": True,
+        "onboarding_token": onboarding_token,
+        "google_sub": google_sub,
+        "email": google_email,
+        "name": google_info.get("name") or google_email.split("@")[0],
+        "picture": google_info.get("picture"),
+        "message": "New Google account detected. Please select your account role (Buyer or Broker) to complete registration."
+    }
 
 @router.post("/google/complete-registration", response_model=GoogleAuthResponse)
 def complete_google_registration(req: GoogleCompleteRegistrationRequest, db: Session = Depends(get_db)):
     """
-    Complete registration for a new Google-verified identity.
-    Strictly enforces role selection: only 'buyer' or 'broker' allowed. 'admin' is prohibited.
+    Complete registration for a new Google-verified identity using the server-signed onboarding token.
+    Strictly enforces role selection: only 'buyer' or 'broker' allowed.
     """
-    # Strict role validation: NEVER allow 'admin' during public registration
     if req.role not in ["buyer", "broker"]:
         raise HTTPException(
             status_code=400,
             detail="Forbidden: Only 'buyer' or 'broker' roles can be selected. Admin cannot be selected."
         )
 
-    # Check if google_sub already linked
-    existing = db.query(User).filter(User.google_sub == req.google_sub).first()
+    verified = _verify_onboarding_token(req.onboarding_token, expected_provider="google")
+    google_sub = verified["provider_user_id"]
+    google_email = verified["email"].lower().strip()
+    verified_name = (req.name or verified.get("name") or google_email.split("@")[0]).strip()
+    verified_picture = verified.get("picture") or req.profile_image
+
+    existing = db.query(User).filter(User.google_sub == google_sub).first()
     if existing:
+        existing = _sync_verified_oauth_user(existing, "google", google_sub, google_email, verified_name, verified_picture, db)
         token = create_access_token(data={"sub": str(existing.id), "role": existing.role})
         return {
             "success": True,
@@ -648,21 +744,13 @@ def complete_google_registration(req: GoogleCompleteRegistrationRequest, db: Ses
             "needs_role_selection": False
         }
 
-    # Check email uniqueness
-    existing_email = db.query(User).filter(User.email == req.email.lower()).first()
+    existing_email = db.query(User).filter(User.email == google_email).first()
     if existing_email:
-        # Link to existing account
-        existing_email.google_sub = req.google_sub
-        existing_email.verified_email = req.email.lower()
-        existing_email.is_google_verified = True
-        existing_email.is_verified = True
         if req.phone:
             existing_email.phone = req.phone.strip()
         if req.company:
             existing_email.company = req.company.strip()
-        db.commit()
-        db.refresh(existing_email)
-
+        existing_email = _sync_verified_oauth_user(existing_email, "google", google_sub, google_email, verified_name, verified_picture, db)
         token = create_access_token(data={"sub": str(existing_email.id), "role": existing_email.role})
         return {
             "success": True,
@@ -672,19 +760,21 @@ def complete_google_registration(req: GoogleCompleteRegistrationRequest, db: Ses
             "needs_role_selection": False
         }
 
-    # Create new verified Google user
     new_user = User(
-        google_sub=req.google_sub,
-        name=req.name.strip(),
-        email=req.email.lower().strip(),
-        verified_email=req.email.lower().strip(),
+        provider="google",
+        provider_user_id=google_sub,
+        google_sub=google_sub,
+        name=verified_name,
+        email=google_email,
+        verified_email=google_email,
         hashed_password=get_password_hash(secrets.token_urlsafe(32)),
         role=req.role,
         phone=req.phone.strip() if req.phone else None,
         company=req.company.strip() if req.company else None,
         business_description=req.business_description.strip() if req.business_description else None,
-        profile_image=req.profile_image,
+        profile_image=verified_picture,
         is_verified=True,
+        is_provider_verified=True,
         is_google_verified=True,
         is_active=True
     )
@@ -835,12 +925,23 @@ def login(login_data: UserLoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/providers")
 def get_auth_providers():
-    """Report configured OAuth providers and OTP policy."""
+    """Report configured OAuth providers (public Client ID only; never Client Secret) and OTP policy."""
+    google_configured = bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET)
     return {
-        "google": {"configured": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET)},
-        "yahoo": {"configured": bool(settings.YAHOO_CLIENT_ID and settings.YAHOO_CLIENT_SECRET)},
+        "google": {
+            "configured": google_configured,
+            "client_id": settings.GOOGLE_CLIENT_ID if google_configured else None,
+        },
+        "yahoo": {
+            "configured": bool(settings.YAHOO_CLIENT_ID and settings.YAHOO_CLIENT_SECRET),
+        },
         "otp_expire_minutes": settings.OTP_EXPIRE_MINUTES
     }
+
+@router.post("/logout")
+def logout_session():
+    """Acknowledge client session termination cleanly."""
+    return {"success": True, "message": "Signed out successfully."}
 
 @router.post("/forgot-password")
 def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):

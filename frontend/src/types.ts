@@ -217,6 +217,7 @@ export interface GoogleAuthResponse {
   token_type?: string;
   user?: User;
   needs_role_selection?: boolean;
+  onboarding_token?: string;
   google_sub?: string;
   email?: string;
   name?: string;
@@ -228,20 +229,23 @@ export interface OAuthAuthorizeResponse {
   authorization_url: string;
   state: string;
   provider: 'google' | 'yahoo';
+  redirect_uri?: string;
 }
 
 export interface OAuthCallbackRequest {
   provider: 'google' | 'yahoo';
   code: string;
   state: string;
+  redirect_uri?: string;
   role?: 'buyer' | 'broker';
 }
 
 export interface OAuthCompleteRegistrationRequest {
-  provider: 'google' | 'yahoo';
-  provider_user_id: string;
-  email: string;
-  name: string;
+  onboarding_token: string;
+  provider?: 'google' | 'yahoo';
+  provider_user_id?: string;
+  email?: string;
+  name?: string;
   role: 'buyer' | 'broker';
   phone?: string;
   company?: string;
@@ -255,6 +259,7 @@ export interface OAuthAuthResponse {
   token_type?: string;
   user?: User;
   needs_role_selection?: boolean;
+  onboarding_token?: string;
   provider?: string;
   provider_user_id?: string;
   email?: string;

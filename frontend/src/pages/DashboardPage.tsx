@@ -17,8 +17,13 @@ interface DashboardPageProps {
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initialTab = 'overview' }) => {
-  const { user, updateProfile, changePassword } = useAuth();
+  const { user, updateProfile, changePassword, logout } = useAuth();
   const { showToast } = useToast();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.profile_image]);
 
   const [activeTab, setActiveTab] = useState<string>(initialTab);
   const [summaryData, setSummaryData] = useState<any>(null);
@@ -225,10 +230,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
       <Reveal>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 titanium-panel p-6 sm:p-8 rounded-3xl">
           <div className="flex items-center gap-4">
-            {user.profile_image ? (
+            {user.profile_image && !avatarFailed ? (
               <img
                 src={user.profile_image}
                 alt={user.name}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
                 className="w-14 h-14 rounded-2xl object-cover border border-amber-500/30"
               />
             ) : (
@@ -293,6 +300,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                 List a Machine
               </motion.button>
             )}
+
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                onNavigate('landing');
+              }}
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 text-xs font-bold transition"
+            >
+              <span>Sign Out</span>
+            </button>
           </div>
         </div>
       </Reveal>

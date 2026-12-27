@@ -27,6 +27,9 @@ async function handleResponse<T>(res: Response): Promise<T> {
     } catch {
       errorMsg = res.statusText || errorMsg;
     }
+    if (res.status === 401 && localStorage.getItem('ivps_token')) {
+      window.dispatchEvent(new CustomEvent('ivps:auth-expired', { detail: errorMsg }));
+    }
     throw new Error(errorMsg);
   }
   return res.json();
@@ -82,10 +85,18 @@ export const api = {
   async getAuthProviders() {
     const res = await fetch(`${API_BASE}/auth/providers`);
     return handleResponse<{
-      google: { configured: boolean };
+      google: { configured: boolean; client_id?: string | null };
       yahoo: { configured: boolean };
       otp_expire_minutes: number;
     }>(res);
+  },
+
+  async logout() {
+    const res = await fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
   },
 
   async forgotPassword(email: string) {
@@ -140,9 +151,10 @@ export const api = {
   },
 
   async completeGoogleRegistration(data: {
-    google_sub: string;
-    email: string;
-    name: string;
+    onboarding_token: string;
+    google_sub?: string;
+    email?: string;
+    name?: string;
     role: 'buyer' | 'broker';
     phone?: string;
     company?: string;
@@ -158,7 +170,8 @@ export const api = {
   },
 
   async getOAuthAuthorizeUrl(provider: 'google' | 'yahoo', role?: 'buyer' | 'broker') {
-    const params = new URLSearchParams({ provider });
+    const redirectUri = `${window.location.origin}/auth/callback`;
+    const params = new URLSearchParams({ provider, redirect_uri: redirectUri });
     if (role) {
       params.append('role', role);
     }
@@ -167,10 +180,14 @@ export const api = {
   },
 
   async handleOAuthCallback(data: OAuthCallbackRequest) {
+    const payload = {
+      ...data,
+      redirect_uri: data.redirect_uri || `${window.location.origin}/auth/callback`
+    };
     const res = await fetch(`${API_BASE}/auth/oauth/callback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
+      body: JSON.stringify(payload)
     });
     return handleResponse<OAuthAuthResponse>(res);
   },
