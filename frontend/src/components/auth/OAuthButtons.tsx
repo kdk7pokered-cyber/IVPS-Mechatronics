@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ShieldCheck, CheckCircle2, Building, Phone, ArrowRight, X, ExternalLink } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { api } from '../../services/api';
 import { OAuthAuthResponse } from '../../types';
 
 interface OAuthButtonsProps {
@@ -23,6 +24,10 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [activeProvider, setActiveProvider] = useState<'google' | 'yahoo' | null>(null);
+  const [providersConfigured, setProvidersConfigured] = useState<{ google: boolean; yahoo: boolean }>({
+    google: false,
+    yahoo: false
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'auth' | 'role_selection'>('auth');
@@ -37,9 +42,40 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
   const [company, setCompany] = useState('');
   const [businessDesc, setBusinessDesc] = useState('');
 
+  useEffect(() => {
+    api
+      .getAuthProviders()
+      .then((res) => {
+        setProvidersConfigured({
+          google: Boolean(res.google?.configured),
+          yahoo: Boolean(res.yahoo?.configured)
+        });
+      })
+      .catch(() => {
+        // fallback cleanly
+      });
+  }, []);
+
   const handleStartOAuth = async (provider: 'google' | 'yahoo') => {
     setActiveProvider(provider);
-    setAuthEmail(provider === 'google' ? 'commercial.buyer@gmail.com' : 'industrial.broker@yahoo.com');
+    // If live OAuth client ID is configured on server, redirect straight to provider
+    if (providersConfigured[provider]) {
+      setLoading(true);
+      try {
+        sessionStorage.setItem('ivps_oauth_provider', provider);
+        const res = await initiateOAuth(provider, role);
+        if (res.authorization_url) {
+          window.location.href = res.authorization_url;
+          return;
+        }
+      } catch {
+        // Fall through to verification modal if live redirect fails
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    setAuthEmail(provider === 'google' ? '' : '');
     setAuthName('');
     setAuthCode('');
     setModalMode('auth');
@@ -50,6 +86,7 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
     if (!activeProvider) return;
     setLoading(true);
     try {
+      sessionStorage.setItem('ivps_oauth_provider', activeProvider);
       const res = await initiateOAuth(activeProvider, role);
       if (res.authorization_url) {
         window.location.href = res.authorization_url;
@@ -156,52 +193,56 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
   };
 
   return (
-    <div className={`space-y-3 ${className}`}>
-      <motion.button
-        whileHover={{ scale: 1.01 }}
-        whileTap={{ scale: 0.98 }}
-        type="button"
-        onClick={() => handleStartOAuth('google')}
-        className="w-full py-2.5 px-4 bg-white hover:bg-slate-100 text-slate-900 font-semibold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-3 border border-slate-300"
-      >
-        <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
-          <path
-            fill="#4285F4"
-            d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-          />
-          <path
-            fill="#34A853"
-            d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.26 21.36 7.33 24 12 24z"
-          />
-          <path
-            fill="#FBBC05"
-            d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.97 0 12s.46 3.84 1.26 5.42l4.02-3.15z"
-          />
-          <path
-            fill="#EA4335"
-            d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-          />
-        </svg>
-        <span>Continue with Google</span>
-      </motion.button>
+    <div className={`space-y-2.5 ${className}`}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <motion.button
+          whileHover={{ scale: 1.015 }}
+          whileTap={{ scale: 0.97 }}
+          type="button"
+          disabled={loading}
+          onClick={() => handleStartOAuth('google')}
+          className="w-full py-2.5 px-3.5 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2.5 border border-slate-200"
+        >
+          <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
+            <path
+              fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.26 21.36 7.33 24 12 24z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.97 0 12s.46 3.84 1.26 5.42l4.02-3.15z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+            />
+          </svg>
+          <span>Google</span>
+        </motion.button>
 
-      <motion.button
-        whileHover={{ scale: 1.01 }}
-        whileTap={{ scale: 0.98 }}
-        type="button"
-        onClick={() => handleStartOAuth('yahoo')}
-        className="w-full py-2.5 px-4 bg-[#6001d2] hover:bg-[#5200b3] text-white font-semibold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-3"
-      >
-        <svg className="w-4 h-4 flex-shrink-0 fill-current" viewBox="0 0 24 24">
-          <path d="M12.4 13.2l4.6-9.2h-3.3l-2.9 6.6-2.9-6.6H4.6l4.6 9.2v6.8h3.2v-6.8zM19.4 4h-2.6l-3.4 7.6L10 4H7.4l4.6 9.8v6.2h2.4v-6.2L19.4 4z" />
-        </svg>
-        <span>Continue with Yahoo</span>
-      </motion.button>
+        <motion.button
+          whileHover={{ scale: 1.015 }}
+          whileTap={{ scale: 0.97 }}
+          type="button"
+          disabled={loading}
+          onClick={() => handleStartOAuth('yahoo')}
+          className="w-full py-2.5 px-3.5 bg-[#6001d2] hover:bg-[#5200b3] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2.5"
+        >
+          <svg className="w-4 h-4 flex-shrink-0 fill-current" viewBox="0 0 24 24">
+            <path d="M12.4 13.2l4.6-9.2h-3.3l-2.9 6.6-2.9-6.6H4.6l4.6 9.2v6.8h3.2v-6.8zM19.4 4h-2.6l-3.4 7.6L10 4H7.4l4.6 9.8v6.2h2.4v-6.2L19.4 4z" />
+          </svg>
+          <span>Yahoo</span>
+        </motion.button>
+      </div>
 
       {showDividers && (
         <div className="flex items-center gap-3 pt-2">
           <div className="flex-1 h-px bg-slate-800" />
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
             or continue with email
           </span>
           <div className="flex-1 h-px bg-slate-800" />
@@ -259,7 +300,7 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
                     <h3 className="font-display text-base font-bold text-white leading-tight">
                       {activeProvider === 'google' ? 'Sign in with Google' : 'Sign in with Yahoo'}
                     </h3>
-                    <p className="text-xs text-slate-400">IVPS Mechatronics Secure Authentication</p>
+                    <p className="text-xs text-slate-400">IVPS Mechatronics OpenID Connect</p>
                   </div>
                 </div>
                 <button
@@ -278,7 +319,7 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
                     <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200 flex items-start gap-2.5">
                       <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                       <span>
-                        Authenticating through official {activeProvider === 'google' ? 'Google' : 'Yahoo'} OAuth 2.0 / OpenID Connect.
+                        Verifies identity via {activeProvider === 'google' ? 'Google' : 'Yahoo'} OAuth 2.0 / OpenID Connect and links your verified email permanently.
                       </span>
                     </div>
 
@@ -325,15 +366,17 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
                     </form>
 
                     <div className="pt-3 border-t border-slate-800/80 space-y-2">
-                      <button
-                        type="button"
-                        onClick={handleLiveRedirect}
-                        disabled={loading}
-                        className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Direct Redirect to Official {activeProvider === 'google' ? 'Google' : 'Yahoo'} Login</span>
-                      </button>
+                      {providersConfigured[activeProvider || 'google'] && (
+                        <button
+                          type="button"
+                          onClick={handleLiveRedirect}
+                          disabled={loading}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                          <span>Redirect to Official {activeProvider === 'google' ? 'Google' : 'Yahoo'} OAuth</span>
+                        </button>
+                      )}
 
                       <div>
                         <button
@@ -423,7 +466,7 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
                             placeholder="+91 98200 12345"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2 pl-9 text-xs text-white focus:outline-none"
+                            className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2 pl-9 text-xs text-white focus:outline-none font-mono"
                           />
                           <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
                         </div>

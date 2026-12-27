@@ -14,6 +14,19 @@ interface AuthContextType {
   register: (data: any) => Promise<RegisterResponse>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   resendOtp: (email: string) => Promise<{ success: boolean; message: string; dev_otp?: string }>;
+  forgotPassword: (email: string) => Promise<{ success: boolean; email: string; message: string; dev_otp?: string }>;
+  resetPassword: (data: {
+    email: string;
+    otp: string;
+    new_password: string;
+    confirm_password: string;
+  }) => Promise<void>;
+  changePassword: (data: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+  }) => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<User>;
   loginWithGoogle: (data: {
     id_token?: string;
     code?: string;
@@ -122,6 +135,64 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return res;
     } catch (err: any) {
       showToast(err.message || 'Could not resend OTP', 'error');
+      throw err;
+    }
+  };
+
+  const forgotPassword = async (email: string) => {
+    try {
+      const res = await api.forgotPassword(email);
+      showToast(res.message || 'Password reset code sent.', 'info');
+      return res;
+    } catch (err: any) {
+      showToast(err.message || 'Could not send reset code', 'error');
+      throw err;
+    }
+  };
+
+  const resetPassword = async (data: {
+    email: string;
+    otp: string;
+    new_password: string;
+    confirm_password: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const res = await api.resetPassword(data);
+      localStorage.setItem('ivps_token', res.access_token);
+      setToken(res.access_token);
+      setUser(res.user);
+      showToast(`Password reset! Signed in as ${res.user.name}.`, 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Password reset failed', 'error');
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const changePassword = async (data: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+  }) => {
+    try {
+      const res = await api.changePassword(data);
+      showToast(res.message || 'Password updated successfully.', 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Could not update password', 'error');
+      throw err;
+    }
+  };
+
+  const updateProfile = async (data: Partial<User>) => {
+    try {
+      const updated = await api.updateProfile(data);
+      setUser(updated);
+      showToast('Profile details updated.', 'success');
+      return updated;
+    } catch (err: any) {
+      showToast(err.message || 'Could not update profile', 'error');
       throw err;
     }
   };
@@ -244,6 +315,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         register,
         verifyOtp,
         resendOtp,
+        forgotPassword,
+        resetPassword,
+        changePassword,
+        updateProfile,
         loginWithGoogle,
         completeGoogleRegistration,
         initiateOAuth,

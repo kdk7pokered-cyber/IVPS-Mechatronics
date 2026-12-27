@@ -1,14 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { Cog, Lock, Mail, Phone, ArrowRight, ShieldCheck, KeyRound, RefreshCw, CheckCircle2 } from 'lucide-react';
+import {
+  Cog, Lock, Mail, Phone, ArrowRight, ShieldCheck, KeyRound,
+  RefreshCw, CheckCircle2, Eye, EyeOff
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
-import { BlueprintBackdrop, EASE_INDUSTRIAL } from '../components/motion/MotionPrimitives';
+import { OAuthButtons } from '../components/auth/OAuthButtons';
+import { OtpDigitPad } from '../components/auth/OtpDigitPad';
+import { BlueprintBackdrop, EASE_INDUSTRIAL, MagneticButton } from '../components/motion/MotionPrimitives';
 
 interface RegisterPageProps {
   onNavigate: (view: string) => void;
   initialEmail?: string;
+}
+
+function getPasswordStrength(pwd: string): { score: number; label: string; color: string } {
+  if (!pwd) return { score: 0, label: '', color: 'bg-slate-800' };
+  let score = 0;
+  if (pwd.length >= 6) score++;
+  if (pwd.length >= 10) score++;
+  if (/[A-Z]/.test(pwd) && /[0-9]/.test(pwd)) score++;
+  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+  if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-rose-500' };
+  if (score === 2) return { score: 2, label: 'Fair', color: 'bg-amber-500' };
+  if (score === 3) return { score: 3, label: 'Strong', color: 'bg-cyan-400' };
+  return { score: 4, label: 'Industrial Grade', color: 'bg-emerald-400' };
 }
 
 export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialEmail = '' }) => {
@@ -20,6 +38,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [company, setCompany] = useState('');
   const [businessDescription, setBusinessDescription] = useState('');
   const [role, setRole] = useState<'buyer' | 'broker'>('buyer');
@@ -27,10 +46,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
 
   const [step, setStep] = useState<'form' | 'verify'>(initialEmail ? 'verify' : 'form');
   const [otp, setOtp] = useState('');
+  const [otpError, setOtpError] = useState(false);
   const [devOtp, setDevOtp] = useState<string | undefined>(undefined);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const [countdown, setCountdown] = useState(60);
+
+  const strength = getPasswordStrength(password);
 
   useEffect(() => {
     let timer: any;
@@ -50,8 +72,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
       showToast('Password must be at least 6 characters.', 'error');
       return;
     }
-    if (!phone || phone.trim().length < 10) {
-      showToast('Please provide a valid 10-digit mobile number.', 'error');
+    if (!phone || phone.trim().length < 8) {
+      showToast('Please provide a valid mobile number.', 'error');
       return;
     }
 
@@ -82,7 +104,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setOtpError(false);
     if (otp.length !== 6) {
+      setOtpError(true);
       showToast('Please enter the complete 6-digit verification code.', 'error');
       return;
     }
@@ -92,7 +116,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
       await verifyOtp(email, otp);
       onNavigate(role === 'broker' ? 'dashboard' : 'landing');
     } catch {
-      // toast handled in context
+      setOtpError(true);
     } finally {
       setVerifying(false);
     }
@@ -115,15 +139,17 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
   };
 
   return (
-    <div className="min-h-[85vh] relative flex items-center justify-center px-4 py-12 overflow-hidden">
+    <div className="min-h-[86vh] relative flex items-center justify-center px-4 py-12 overflow-hidden">
       <BlueprintBackdrop />
 
       <motion.div
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.45, ease: EASE_INDUSTRIAL }}
-        className="max-w-lg w-full glass-panel p-8 rounded-3xl shadow-[0_24px_80px_rgba(0,0,0,0.85)] relative z-10"
+        className="max-w-lg w-full titanium-panel p-7 sm:p-8 rounded-3xl relative z-10 overflow-hidden"
       >
+        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
+
         <AnimatePresence mode="wait">
           {step === 'form' ? (
             <motion.div
@@ -131,7 +157,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 12 }}
-              className="space-y-6"
+              className="space-y-5"
             >
               <div className="text-center space-y-2">
                 <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center mx-auto text-amber-400">
@@ -139,63 +165,67 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                 </div>
                 <h2 className="font-display text-2xl font-black text-white">Create Commercial Account</h2>
                 <p className="text-xs text-slate-400">
-                  Register on IVPS Mechatronics — India's Premier B2B Heavy Machinery Exchange
+                  Join IVPS Mechatronics — India's B2B Heavy Machinery Exchange
                 </p>
               </div>
 
-              {/* Account Role Selector */}
+              {/* Animated Role Selector */}
               <div className="space-y-2">
                 <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
                   Select Your Role
                 </label>
                 <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setRole('buyer')}
-                    className={`relative p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
-                      role === 'buyer'
-                        ? 'bg-blue-500/15 text-blue-200 border-blue-500 ring-1 ring-blue-500/50'
-                        : 'bg-slate-950/90 text-slate-400 border-slate-800 hover:border-slate-700'
-                    }`}
-                  >
-                    <span className="font-display font-black text-sm text-white">Industrial Buyer</span>
-                    <span className="text-[11px] text-slate-400 mt-1">
-                      Procure machines, unlock broker contacts & send RFQs.
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRole('broker')}
-                    className={`relative p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
-                      role === 'broker'
-                        ? 'bg-amber-500/15 text-amber-200 border-amber-500 ring-1 ring-amber-500/50'
-                        : 'bg-slate-950/90 text-slate-400 border-slate-800 hover:border-slate-700'
-                    }`}
-                  >
-                    <span className="font-display font-black text-sm text-white">Certified Broker</span>
-                    <span className="text-[11px] text-slate-400 mt-1">
-                      List machines for sale, receive buyer leads & manage RFQs.
-                    </span>
-                  </button>
+                  {[
+                    {
+                      id: 'buyer' as const,
+                      title: 'Industrial Buyer',
+                      desc: 'Procure machines, unlock broker contacts & send RFQs.',
+                      activeRing: 'border-blue-400 bg-blue-500/15'
+                    },
+                    {
+                      id: 'broker' as const,
+                      title: 'Certified Broker',
+                      desc: 'List machines for sale, receive buyer leads & manage RFQs.',
+                      activeRing: 'border-amber-400 bg-amber-500/15'
+                    }
+                  ].map((r) => {
+                    const active = role === r.id;
+                    return (
+                      <motion.button
+                        key={r.id}
+                        type="button"
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setRole(r.id)}
+                        className={`relative p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
+                          active
+                            ? r.activeRing
+                            : 'bg-slate-950/90 text-slate-400 border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="registerRoleHighlight"
+                            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                            className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"
+                          />
+                        )}
+                        <span className="font-display font-black text-sm text-white">{r.title}</span>
+                        <span className="text-[11px] text-slate-400 mt-1 leading-snug">{r.desc}</span>
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <GoogleSignInButton
-                  role={role}
-                  onSuccess={() => onNavigate(role === 'broker' ? 'dashboard' : 'landing')}
-                  buttonText={`Register as ${role === 'broker' ? 'Certified Broker' : 'Industrial Buyer'} with Google`}
-                />
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-px bg-slate-800" />
-                  <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                    or register with email
-                  </span>
-                  <div className="flex-1 h-px bg-slate-800" />
-                </div>
-              </div>
+              <OAuthButtons
+                role={role}
+                onSuccess={(resolvedRole) =>
+                  onNavigate((resolvedRole || role) === 'broker' ? 'dashboard' : 'landing')
+                }
+                showDividers
+              />
 
-              <form onSubmit={handleRegisterSubmit} className="space-y-4 text-xs">
+              <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
                 <div>
                   <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
                     Full Name *
@@ -206,7 +236,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                     placeholder="e.g. Ramesh Kulkarni"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                    className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
                   />
                 </div>
 
@@ -220,7 +250,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                     placeholder={role === 'broker' ? 'e.g. Apex Industrial Machinery Brokerage' : 'e.g. Kulkarni Automotive Pvt Ltd'}
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                    className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
                   />
                 </div>
 
@@ -236,9 +266,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         placeholder="name@company.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none"
+                        className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none"
                       />
-                      <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                      <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
                     </div>
                   </div>
 
@@ -253,15 +283,18 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         placeholder="+91 98200 12345"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none font-mono"
+                        className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none font-mono"
                       />
-                      <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                      <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
                     </div>
                   </div>
                 </div>
 
                 {role === 'broker' && (
-                  <div>
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                  >
                     <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
                       Machinery Specialization
                     </label>
@@ -270,9 +303,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                       placeholder="Describe your machinery brokerage specialization..."
                       value={businessDescription}
                       onChange={(e) => setBusinessDescription(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2 text-white focus:outline-none"
+                      className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2 text-white focus:outline-none"
                     />
-                  </div>
+                  </motion.div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -282,14 +315,22 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                     </label>
                     <div className="relative">
                       <input
-                        type="password"
+                        type={showPassword ? 'text' : 'password'}
                         required
                         placeholder="Min 6 characters"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none"
+                        className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 pr-9 text-white focus:outline-none"
                       />
-                      <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                      <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-300"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
                   </div>
 
@@ -299,34 +340,63 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                     </label>
                     <div className="relative">
                       <input
-                        type="password"
+                        type={showPassword ? 'text' : 'password'}
                         required
                         placeholder="Repeat password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none"
+                        className={`w-full bg-slate-950/90 border rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none ${
+                          confirmPassword && confirmPassword !== password
+                            ? 'border-rose-500'
+                            : confirmPassword && confirmPassword === password
+                            ? 'border-emerald-500/60'
+                            : 'border-slate-800 focus:border-amber-500'
+                        }`}
                       />
-                      <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                      <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
                     </div>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400 flex items-start gap-2">
+                {/* Live Password Strength Meter */}
+                {password && (
+                  <div className="space-y-1">
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[1, 2, 3, 4].map((lvl) => (
+                        <div
+                          key={lvl}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            strength.score >= lvl ? strength.color : 'bg-slate-800'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                      <span>Password Strength: <strong className="text-white">{strength.label}</strong></span>
+                      {confirmPassword && (
+                        <span className={confirmPassword === password ? 'text-emerald-400' : 'text-rose-400'}>
+                          {confirmPassword === password ? '✓ Passwords match' : 'Passwords do not match'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 rounded-xl bg-slate-950/85 border border-slate-800 text-[11px] text-slate-400 flex items-start gap-2">
                   <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                   <span>
                     A 6-digit verification code will be issued to confirm your email identity before activation.
                   </span>
                 </div>
 
-                <motion.button
-                  whileTap={{ scale: 0.98 }}
+                <MagneticButton
                   type="submit"
                   disabled={submitting || isLoading}
                   className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
                 >
                   <span>{submitting ? 'Generating Verification OTP...' : 'Continue to Email Verification'}</span>
                   <ArrowRight className="w-4 h-4" />
-                </motion.button>
+                </MagneticButton>
               </form>
 
               <div className="text-center text-xs text-slate-400 pt-2 border-t border-slate-800/80">
@@ -353,7 +423,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                 </div>
                 <h2 className="font-display text-2xl font-black text-white">Verify Your Email Address</h2>
                 <p className="text-xs text-slate-400">
-                  We sent a 6-digit verification code to:
+                  Enter the 6-digit verification code sent to:
                 </p>
                 <div className="inline-block px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-amber-300 font-mono text-xs font-bold">
                   {email}
@@ -370,39 +440,35 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                   </div>
                   <button
                     type="button"
-                    onClick={() => setOtp(devOtp)}
-                    className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold hover:bg-amber-400 transition"
+                    onClick={() => {
+                      setOtpError(false);
+                      setOtp(devOtp);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold hover:bg-amber-400 transition"
                   >
                     Auto-Fill
                   </button>
                 </div>
               )}
 
-              <form onSubmit={handleOtpSubmit} className="space-y-5">
-                <div>
-                  <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
-                    Enter 6-Digit OTP Code
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={6}
-                    required
-                    placeholder="000000"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                    className="w-full tracking-[0.5em] text-center font-mono text-2xl font-black bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-2xl py-3 text-white focus:outline-none transition shadow-inner"
-                  />
-                </div>
+              <form onSubmit={handleOtpSubmit} className="space-y-6">
+                <OtpDigitPad
+                  value={otp}
+                  onChange={(v) => {
+                    setOtpError(false);
+                    setOtp(v);
+                  }}
+                  hasError={otpError}
+                />
 
-                <motion.button
-                  whileTap={{ scale: 0.98 }}
+                <MagneticButton
                   type="submit"
                   disabled={verifying || otp.length !== 6}
                   className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/20 transition flex items-center justify-center gap-2 disabled:opacity-40"
                 >
                   <CheckCircle2 className="w-5 h-5" />
                   <span>{verifying ? 'Verifying Code...' : 'Verify & Activate Account'}</span>
-                </motion.button>
+                </MagneticButton>
               </form>
 
               <div className="flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-slate-800/80">

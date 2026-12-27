@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { MachineCardData } from '../../types';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCompare } from '../../context/CompareContext';
+import { SpotlightTiltCard } from '../motion/MotionPrimitives';
 
 interface MachineCardProps {
   machine: MachineCardData;
@@ -43,13 +44,12 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
   };
 
   return (
-    <motion.div
-      whileHover={{ y: -6 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="group industrial-card rounded-2xl overflow-hidden flex flex-col relative"
+    <SpotlightTiltCard
+      tiltMax={4.5}
+      className="industrial-card rounded-2xl overflow-hidden flex flex-col h-full"
     >
-      {/* Top subtle metallic highlight */}
-      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20" />
+      {/* Top hairline luminous accent */}
+      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20" />
 
       {/* Image Container */}
       <div
@@ -65,10 +65,10 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
           className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
           loading="lazy"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080d18] via-slate-950/25 to-transparent opacity-90" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080c16] via-slate-950/20 to-transparent opacity-90" />
 
         {/* Badges Overlay */}
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10">
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-20">
           {machine.listing_type === 'new' ? (
             <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-lg bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20">
               NEW
@@ -91,7 +91,7 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
         </div>
 
         {/* Wishlist & Compare Quick Actions */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
           <motion.button
             whileTap={{ scale: 0.85 }}
             onClick={(e) => {
@@ -125,7 +125,7 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
         </div>
 
         {/* Category & Location Footer on Image */}
-        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-slate-300 z-10">
+        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-slate-300 z-20">
           <span className="px-2.5 py-0.5 rounded-md bg-slate-950/85 border border-white/10 backdrop-blur-md text-amber-300 font-semibold truncate max-w-[155px]">
             {machine.category}
           </span>
@@ -137,9 +137,8 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
       </div>
 
       {/* Card Body */}
-      <div className="p-5 flex-1 flex flex-col justify-between">
+      <div className="p-5 flex-1 flex flex-col justify-between relative z-20">
         <div>
-          {/* Broker attribution badge */}
           <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
             <div className="flex items-center gap-1.5 truncate">
               <span className="text-slate-500">Broker:</span>
@@ -154,7 +153,6 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
             </div>
           </div>
 
-          {/* Machine Title */}
           <h3
             onClick={() => onSelect(machine.id)}
             className="font-display text-base font-bold text-white group-hover:text-amber-300 transition-colors cursor-pointer line-clamp-2 leading-snug"
@@ -162,7 +160,6 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
             {machine.title}
           </h3>
 
-          {/* Key Specs Row */}
           <div className="grid grid-cols-2 gap-2 mt-3.5 py-2.5 border-y border-slate-800/80 text-xs text-slate-400 font-mono">
             <div className="flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-amber-400/80" />
@@ -185,7 +182,6 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
           </div>
         </div>
 
-        {/* Pricing & CTA */}
         <div className="mt-4 pt-1 flex items-center justify-between gap-2">
           <div>
             <div className="text-[11px] text-slate-400 flex items-center gap-1">
@@ -200,7 +196,7 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
           </div>
 
           <motion.button
-            whileTap={{ scale: 0.95 }}
+            whileTap={{ scale: 0.94 }}
             onClick={() => onSelect(machine.id)}
             className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800/90 group-hover:bg-amber-500 group-hover:text-slate-950 text-slate-100 text-xs font-bold transition-colors border border-slate-700/80 group-hover:border-amber-400"
           >
@@ -209,6 +205,6 @@ export const MachineCard: React.FC<MachineCardProps> = ({ machine, onSelect }) =
           </motion.button>
         </div>
       </div>
-    </motion.div>
+    </SpotlightTiltCard>
   );
 };

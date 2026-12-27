@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   Search, ShieldCheck, Cog, Wrench,
   Cpu, Disc, Layers, Anchor, Activity, Flame, Truck, Wheat, Wind,
-  Zap, Box, Settings, Sparkles, ChevronRight, Lock, ArrowRight,
-  Radio, CheckCircle2, Gauge
+  Zap, Box, Settings, Sparkles, ChevronRight, Lock, Unlock, ArrowRight,
+  Radio, Gauge, Phone, MessageCircle
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { api } from '../services/api';
 import { MachineCardData, CategorySummary } from '../types';
 import { MachineCard } from '../components/machines/MachineCard';
@@ -13,7 +13,9 @@ import {
   AnimatedCounter,
   BlueprintBackdrop,
   EASE_INDUSTRIAL,
+  MagneticButton,
   Reveal,
+  SpotlightTiltCard,
   StaggerGrid,
   StaggerItem
 } from '../components/motion/MotionPrimitives';
@@ -34,6 +36,37 @@ const MARQUEE_ITEMS = [
   'Encrypted Broker Contact Escrow'
 ];
 
+const WORKFLOW_STEPS = [
+  {
+    num: '01',
+    title: 'Search Inventory',
+    desc: 'Filter verified OEM and pre-owned machines by tonnage, spindle RPM, operating hours, and location across India.',
+    previewTitle: 'Precision Catalog Filtering',
+    previewDetail: 'Real-time search across 14 industrial categories with verified specifications and ₹ INR pricing.'
+  },
+  {
+    num: '02',
+    title: 'Compare Specs',
+    desc: 'Benchmark up to 4 machines side-by-side on power ratings, usage hours, condition grades, and asking price.',
+    previewTitle: 'Side-by-Side Technical Matrix',
+    previewDetail: 'Spot specification differences immediately before scheduling physical plant inspections.'
+  },
+  {
+    num: '03',
+    title: 'Unlock Contact',
+    desc: 'Authorize the nominal ₹99 contact access fee to verify buyer intent and decrypt direct broker lines.',
+    previewTitle: 'Interactive Escrow Preview',
+    previewDetail: 'Private mobile numbers and WhatsApp lines stay masked until authorization.'
+  },
+  {
+    num: '04',
+    title: 'Connect Directly',
+    desc: 'Call or WhatsApp the certified broker directly and inspect the machine at the listed MIDC/industrial plant.',
+    previewTitle: 'Direct Plant Inspection',
+    previewDetail: 'One-click Call Broker, WhatsApp, and verified workshop address with zero middlemen.'
+  }
+];
+
 export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [featuredNew, setFeaturedNew] = useState<MachineCardData[]>([]);
@@ -43,6 +76,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const [selectedType, setSelectedType] = useState<string>('');
   const [selectedCat, setSelectedCat] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
+
+  // Interactable Hero Telemetry Lab state
+  const [activeSpotlightIdx, setActiveSpotlightIdx] = useState(0);
+  // Interactable Workflow Simulator state
+  const [activeStepIdx, setActiveStepIdx] = useState(2);
+  const [demoUnlocked, setDemoUnlocked] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -77,6 +116,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   };
 
   const totalAvailableCount = categories.reduce((acc, c) => acc + (c.count || 0), 0) || 12;
+  const heroShowcaseMachines = recentMachines.length > 0 ? recentMachines.slice(0, 4) : [];
+  const activeMachine = heroShowcaseMachines[activeSpotlightIdx] || null;
 
   const getCategoryIcon = (iconName: string) => {
     const cls = 'w-6 h-6 text-amber-400 group-hover:scale-110 transition-transform duration-300';
@@ -99,12 +140,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
   return (
     <div className="space-y-24 pb-12">
-      {/* 1. HERO SECTION */}
+      {/* 1. HERO SECTION WITH INTERACTABLE TELEMETRY CONSOLE */}
       <section className="relative pt-10 pb-20 lg:pt-14 lg:pb-24 overflow-hidden industrial-gradient-hero border-b border-slate-800/80">
         <BlueprintBackdrop />
-
-        {/* Subtle animated scan beam */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-amber-500/[0.04] to-transparent scan-beam" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-amber-500/[0.045] to-transparent scan-beam" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
@@ -142,139 +181,185 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <strong className="text-white">IVPS Mechatronics</strong>.
               </motion.p>
 
-              {/* Hero Quick Action Buttons */}
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.24, ease: EASE_INDUSTRIAL }}
                 className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1"
               >
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                <MagneticButton
                   onClick={() => onNavigate('new-machines')}
                   className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-amber-500/25 transition flex items-center gap-2"
                 >
                   <span>Browse New Machines</span>
                   <ArrowRight className="w-4 h-4" />
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                </MagneticButton>
+                <MagneticButton
                   onClick={() => onNavigate('used-machines')}
                   className="px-6 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-white font-bold text-xs sm:text-sm shadow-lg transition"
                 >
                   Browse Second-Hand
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                </MagneticButton>
+                <MagneticButton
                   onClick={() => onNavigate('sell')}
                   className="px-5 py-3.5 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-amber-500/40 text-amber-400 font-bold text-xs sm:text-sm transition"
                 >
                   Sell Your Machine
-                </motion.button>
+                </MagneticButton>
               </motion.div>
             </div>
 
-            {/* Right Animated Industrial Telemetry HUD */}
+            {/* Right Interactive Live Machinery Inspector Console */}
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.18, ease: EASE_INDUSTRIAL }}
               className="lg:col-span-5"
             >
-              <div className="relative glass-panel rounded-3xl p-6 overflow-hidden shadow-[0_24px_70px_-15px_rgba(0,0,0,0.8)]">
-                {/* Corner Blueprint Brackets */}
-                <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-amber-500/50 rounded-tl" />
-                <div className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-amber-500/50 rounded-tr" />
-                <div className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-cyan-500/40 rounded-bl" />
-                <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-cyan-500/40 rounded-br" />
-
-                <div className="flex items-center justify-between pb-4 border-b border-slate-800/80">
+              <SpotlightTiltCard tiltMax={3} className="titanium-panel rounded-3xl p-5 sm:p-6 overflow-hidden">
+                <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80 relative z-20">
                   <div className="flex items-center gap-2">
                     <Radio className="w-4 h-4 text-emerald-400 animate-pulse" />
                     <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                      Exchange Telemetry
+                      Interactive Unit Inspector
                     </span>
                   </div>
                   <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono text-[10px] font-bold text-amber-300">
-                    INR (₹) LIVE
+                    <AnimatedCounter value={totalAvailableCount} suffix=" UNITS" />
                   </span>
                 </div>
 
-                {/* Interlocking Animated Precision Gears & Metrics */}
-                <div className="py-5 grid grid-cols-2 gap-4 items-center">
-                  <div className="relative h-32 flex items-center justify-center bg-slate-950/70 rounded-2xl border border-slate-800/80 overflow-hidden">
-                    <div className="absolute inset-0 blueprint-grid-fine opacity-70" />
-                    <Cog className="w-16 h-16 text-amber-400/90 gear-spin -mr-3" />
-                    <Settings className="w-11 h-11 text-cyan-400/80 gear-spin-reverse -ml-2 mt-7" />
-                    <span className="absolute bottom-2 left-2.5 font-mono text-[9px] text-slate-400 uppercase">
-                      ISO-9001 SPEC
-                    </span>
+                {/* Clickable Unit Switcher Tabs */}
+                {heroShowcaseMachines.length > 0 && (
+                  <div className="flex items-center gap-1.5 py-3 overflow-x-auto relative z-20">
+                    {heroShowcaseMachines.map((m, idx) => {
+                      const active = idx === activeSpotlightIdx;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setActiveSpotlightIdx(idx)}
+                          className={`relative px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-bold whitespace-nowrap transition ${
+                            active ? 'text-slate-950' : 'text-slate-400 hover:text-white bg-slate-950/70 border border-slate-800'
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="heroUnitTab"
+                              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                              className="absolute inset-0 rounded-lg bg-amber-400"
+                            />
+                          )}
+                          <span className="relative z-10">{m.manufacturer.split(' ')[0]}</span>
+                        </button>
+                      );
+                    })}
                   </div>
+                )}
 
-                  <div className="space-y-3">
-                    <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
-                      <div className="text-[10px] font-mono text-slate-400 uppercase">Active Listings</div>
-                      <div className="font-mono text-2xl font-black text-white mt-0.5">
-                        <AnimatedCounter value={totalAvailableCount} suffix="+" />
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80">
-                      <div className="text-[10px] font-mono text-slate-400 uppercase">Contact Escrow</div>
-                      <div className="font-mono text-lg font-black text-amber-400 mt-0.5 flex items-center gap-1.5">
-                        <Lock className="w-4 h-4" />
-                        <span>From ₹99</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live Mini Feed */}
-                <div className="space-y-2 pt-2 border-t border-slate-800/80">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                    <span>VERIFIED INDUSTRIAL FEED</span>
-                    <span className="text-emerald-400 flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> OTP + OAuth2
-                    </span>
-                  </div>
-                  {(recentMachines.slice(0, 2)).map((rm) => (
-                    <motion.div
-                      key={rm.id}
-                      whileHover={{ x: 4 }}
-                      onClick={() => onNavigate('machine-detail', rm.id)}
-                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-slate-800/80 hover:border-amber-500/40 cursor-pointer transition"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={rm.primary_image || 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=120&q=80'}
-                          alt={rm.title}
-                          className="w-9 h-9 rounded-lg object-cover shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-white truncate">{rm.title}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">
-                            {rm.city} • {rm.year}
+                {/* Animated Active Machine Preview */}
+                <div className="relative z-20">
+                  <AnimatePresence mode="wait">
+                    {activeMachine ? (
+                      <motion.div
+                        key={activeMachine.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.25 }}
+                        className="space-y-4"
+                      >
+                        <div className="relative h-40 rounded-2xl overflow-hidden bg-slate-950 border border-slate-800/80">
+                          <img
+                            src={activeMachine.primary_image || 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80'}
+                            alt={activeMachine.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+                          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded bg-slate-950/85 border border-white/10 font-mono text-[10px] text-amber-300 font-bold">
+                              {activeMachine.category}
+                            </span>
+                          </div>
+                          <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-white truncate">{activeMachine.title}</div>
+                              <div className="text-[10px] font-mono text-slate-300">
+                                {activeMachine.city}, {activeMachine.state} • {activeMachine.year}
+                              </div>
+                            </div>
+                            <span className="font-mono text-sm font-black text-amber-400 shrink-0">
+                              ₹{(activeMachine.price / 100000).toFixed(1)}L
+                            </span>
                           </div>
                         </div>
+
+                        {/* Animated Telemetry Bars */}
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 space-y-1.5">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                              <span>CONDITION</span>
+                              <span className="text-emerald-400 font-bold">{activeMachine.condition}</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{
+                                  width:
+                                    activeMachine.condition === 'Brand New'
+                                      ? '100%'
+                                      : activeMachine.condition === 'Excellent'
+                                      ? '90%'
+                                      : '78%'
+                                }}
+                                transition={{ duration: 0.6, ease: EASE_INDUSTRIAL }}
+                                className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 space-y-1.5">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                              <span>ESCROW FEE</span>
+                              <span className="text-amber-400 font-bold">₹{activeMachine.contact_unlock_fee || 99}</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: '85%' }}
+                                transition={{ duration: 0.6, ease: EASE_INDUSTRIAL }}
+                                className="h-full bg-gradient-to-r from-amber-500 to-amber-300 rounded-full"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('machine-detail', activeMachine.id)}
+                          className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 hover:border-amber-400 text-xs font-bold text-white transition flex items-center justify-center gap-1.5"
+                        >
+                          <span>Inspect Full Technical Dossier</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </motion.div>
+                    ) : (
+                      <div className="h-56 flex items-center justify-center">
+                        <Cog className="w-12 h-12 text-amber-400 gear-spin" />
                       </div>
-                      <span className="font-mono text-xs font-extrabold text-amber-400 shrink-0">
-                        ₹{(rm.price / 100000).toFixed(1)}L
-                      </span>
-                    </motion.div>
-                  ))}
+                    )}
+                  </AnimatePresence>
                 </div>
-              </div>
+              </SpotlightTiltCard>
             </motion.div>
           </div>
 
-          {/* Prominent Floating Search Dock */}
+          {/* Floating Search Dock */}
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3, ease: EASE_INDUSTRIAL }}
-            className="mt-12 glass-panel p-4 sm:p-6 rounded-3xl shadow-2xl"
+            className="mt-12 titanium-panel p-4 sm:p-6 rounded-3xl"
           >
             <form onSubmit={handleHeroSearch} className="space-y-4">
               <div className="flex flex-col sm:flex-row gap-3">
@@ -288,15 +373,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none transition"
                   />
                 </div>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
+                <MagneticButton
                   type="submit"
                   className="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm rounded-2xl shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2"
                 >
                   <Search className="w-4 h-4" />
                   <span>Search Equipment</span>
-                </motion.button>
+                </MagneticButton>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-xs">
@@ -356,7 +439,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* 2. MAIN CATEGORIES GRID (14 Categories) */}
+      {/* 2. CATEGORIES GRID */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-8">
@@ -391,22 +474,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           >
             {categories.map((cat) => (
               <StaggerItem key={cat.name}>
-                <motion.div
-                  whileHover={{ y: -5, scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
+                <SpotlightTiltCard
+                  tiltMax={7}
                   onClick={() => onNavigate('new-machines', undefined, { category: cat.name })}
-                  className="group industrial-card rounded-2xl p-4 cursor-pointer flex flex-col items-center text-center justify-between h-full"
+                  className="industrial-card rounded-2xl p-4 cursor-pointer flex flex-col items-center text-center justify-between h-full"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 group-hover:border-amber-500/50 flex items-center justify-center mb-3 transition">
+                  <div className="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 group-hover:border-amber-500/50 flex items-center justify-center mb-3 transition relative z-20">
                     {getCategoryIcon(cat.icon)}
                   </div>
-                  <h3 className="text-xs font-bold text-slate-200 group-hover:text-amber-300 transition leading-tight line-clamp-2">
+                  <h3 className="text-xs font-bold text-slate-200 group-hover:text-amber-300 transition leading-tight line-clamp-2 relative z-20">
                     {cat.name}
                   </h3>
-                  <div className="mt-2.5 text-[10px] font-mono font-semibold text-slate-400 px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 group-hover:border-amber-500/30">
+                  <div className="mt-2.5 text-[10px] font-mono font-semibold text-slate-400 px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 group-hover:border-amber-500/30 relative z-20">
                     {cat.count} Units
                   </div>
-                </motion.div>
+                </SpotlightTiltCard>
               </StaggerItem>
             ))}
           </StaggerGrid>
@@ -493,71 +575,146 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         )}
       </section>
 
-      {/* 5. HOW IT WORKS (4-Step Animated Pipeline) */}
-      <section className="relative bg-[#090e1a] border-y border-slate-800/80 py-20 overflow-hidden">
-        <div className="absolute inset-0 blueprint-grid opacity-40 pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      {/* 5. INTERACTABLE 4-STEP WORKFLOW SIMULATOR */}
+      <section className="relative bg-[#080d18] border-y border-slate-800/80 py-20 overflow-hidden">
+        <div className="absolute inset-0 blueprint-grid opacity-45 pointer-events-none" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10">
           <Reveal>
-            <div className="text-center max-w-2xl mx-auto mb-14">
+            <div className="text-center max-w-2xl mx-auto">
               <div className="text-amber-400 font-mono font-bold text-xs uppercase tracking-widest mb-2">
-                // Transparent Commerce Pipeline
+                // Interactive Commerce Pipeline
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
                 How IVPS Mechatronics Works
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-2">
-                A structured 4-step workflow ensuring machine integrity, privacy protection, and direct verified dealer connections.
+                Click any step below to explore how verified broker contact protection works.
               </p>
             </div>
           </Reveal>
 
-          <div className="relative">
-            {/* Animated connecting line on desktop */}
-            <motion.div
-              initial={{ scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.9, ease: EASE_INDUSTRIAL }}
-              className="hidden lg:block absolute top-11 left-[12%] right-[12%] h-px bg-gradient-to-r from-amber-500/20 via-amber-400/70 to-cyan-400/40 origin-left"
-            />
-
-            <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[
-                {
-                  num: '01',
-                  title: 'Search Inventory',
-                  desc: 'Locate exact machine models, capacities, and build years across nationwide OEM and dealer catalogs.'
-                },
-                {
-                  num: '02',
-                  title: 'Compare Specs',
-                  desc: 'Benchmark spindle power, axis travels, working hours, condition grades, and asking prices side-by-side.'
-                },
-                {
-                  num: '03',
-                  title: 'Unlock Contact',
-                  desc: 'Authorize the nominal contact access fee to verify buyer intent and prevent broker spam.'
-                },
-                {
-                  num: '04',
-                  title: 'Connect Directly',
-                  desc: 'Access direct mobile number, WhatsApp link, and plant address for inspections and commercial closing.'
-                }
-              ].map((step) => (
-                <StaggerItem key={step.num}>
-                  <motion.div
-                    whileHover={{ y: -4 }}
-                    className="glass-panel p-6 rounded-2xl relative space-y-3 h-full"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {WORKFLOW_STEPS.map((step, idx) => {
+              const active = idx === activeStepIdx;
+              return (
+                <motion.button
+                  key={step.num}
+                  type="button"
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setActiveStepIdx(idx)}
+                  className={`relative text-left p-6 rounded-2xl border transition ${
+                    active
+                      ? 'bg-slate-900/95 border-amber-500/60 shadow-xl shadow-amber-500/10'
+                      : 'bg-slate-950/70 border-slate-800/80 hover:border-slate-700'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="activeWorkflowStep"
+                      className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-gradient-to-r from-amber-400 to-cyan-400"
+                    />
+                  )}
+                  <div
+                    className={`w-10 h-10 rounded-xl font-mono font-black flex items-center justify-center text-sm mb-3 ${
+                      active
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-amber-500/10 border border-amber-500/30 text-amber-300'
+                    }`}
                   >
-                    <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono font-black flex items-center justify-center text-sm shadow-lg shadow-amber-500/10">
-                      {step.num}
+                    {step.num}
+                  </div>
+                  <h3 className="font-display font-bold text-white text-base">{step.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed mt-1.5">{step.desc}</p>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {/* Interactive Live Preview Console */}
+          <div className="titanium-panel rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-7 space-y-2">
+              <div className="text-[11px] font-mono text-amber-400 uppercase font-bold">
+                Step {WORKFLOW_STEPS[activeStepIdx].num} Spotlight
+              </div>
+              <h3 className="font-display text-xl sm:text-2xl font-black text-white">
+                {WORKFLOW_STEPS[activeStepIdx].previewTitle}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                {WORKFLOW_STEPS[activeStepIdx].previewDetail}
+              </p>
+            </div>
+
+            {/* Interactive Lock / Unlock Preview Card */}
+            <div className="lg:col-span-5 bg-slate-950/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-mono font-bold text-slate-400 uppercase">
+                  Escrow Simulation
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDemoUnlocked(!demoUnlocked)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition ${
+                    demoUnlocked
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  }`}
+                >
+                  {demoUnlocked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                  <span>{demoUnlocked ? 'Click to Lock' : 'Click to Preview Unlock'}</span>
+                </button>
+              </div>
+
+              <AnimatePresence mode="wait">
+                {!demoUnlocked ? (
+                  <motion.div
+                    key="demo-locked"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="space-y-2.5 pt-1"
+                  >
+                    <div className="text-xs text-slate-300">
+                      Broker: <strong className="text-white">Precision Machine Tools</strong>
                     </div>
-                    <h3 className="font-display font-bold text-white text-base">{step.title}</h3>
-                    <p className="text-xs text-slate-400 leading-relaxed">{step.desc}</p>
+                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs text-slate-500 flex items-center justify-between">
+                      <span>+91 ••••• ••552</span>
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDemoUnlocked(true)}
+                      className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition"
+                    >
+                      Simulate ₹99 Contact Unlock
+                    </button>
                   </motion.div>
-                </StaggerItem>
-              ))}
-            </StaggerGrid>
+                ) : (
+                  <motion.div
+                    key="demo-unlocked"
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="space-y-2.5 pt-1"
+                  >
+                    <div className="text-xs text-emerald-400 font-bold">
+                      ✓ Verified Broker Unlocked
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 font-mono text-xs text-white">
+                      +91 98201 44552 • Bhosari MIDC, Pune
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <span className="py-2 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center justify-center gap-1">
+                        <Phone className="w-3.5 h-3.5" /> Call
+                      </span>
+                      <span className="py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1">
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </section>
@@ -581,7 +738,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 {
                   icon: <ShieldCheck className="w-5 h-5" />,
                   title: 'Verified Industrial Brokers',
-                  desc: 'Every broker completes email OTP or Google OpenID verification and business validation.'
+                  desc: 'Every broker completes email OTP or Google/Yahoo OpenID verification and business validation.'
                 },
                 {
                   icon: <Lock className="w-5 h-5" />,
@@ -597,7 +754,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <motion.div
                   key={feat.title}
                   whileHover={{ x: 4 }}
-                  className="flex items-start gap-3.5 p-3 rounded-2xl hover:bg-white/[0.02] transition"
+                  className="flex items-start gap-3.5 p-3 rounded-2xl hover:bg-white/[0.025] transition"
                 >
                   <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mt-0.5 shrink-0">
                     {feat.icon}
@@ -612,7 +769,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           </Reveal>
 
           <Reveal direction="left">
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5 relative overflow-hidden">
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-5 relative overflow-hidden">
               <div className="absolute -right-12 -bottom-12 w-52 h-52 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
                 <h3 className="font-display text-lg font-bold text-white">
@@ -629,7 +786,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     key={rm.id}
                     whileHover={{ x: 5 }}
                     onClick={() => onNavigate('machine-detail', rm.id)}
-                    className="flex items-center gap-4 p-3 rounded-2xl bg-slate-950/70 hover:bg-slate-950 border border-slate-800/80 hover:border-amber-500/40 cursor-pointer transition group"
+                    className="flex items-center gap-4 p-3 rounded-2xl bg-slate-950/75 hover:bg-slate-950 border border-slate-800/80 hover:border-amber-500/40 cursor-pointer transition group"
                   >
                     <img
                       src={rm.primary_image || 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=200&q=80'}
@@ -676,15 +833,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 Publish equipment on IVPS Mechatronics today. Connect with enterprise procurement teams, tier-1 machine shops, and manufacturing plants across India.
               </p>
               <div className="pt-2">
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                <MagneticButton
                   onClick={() => onNavigate('sell')}
                   className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/30 transition inline-flex items-center gap-2"
                 >
                   <span>List a Machine Now</span>
                   <ArrowRight className="w-4 h-4" />
-                </motion.button>
+                </MagneticButton>
               </div>
             </div>
           </div>

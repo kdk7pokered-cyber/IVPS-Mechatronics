@@ -233,4 +233,37 @@ assert r_me.json()["email"] == g_email_1, "Google verified email must not be alt
 assert r_me.json()["verified_email"] == g_email_1
 print("Test 16 Passed: Google verified email remains immutable.")
 
-print("\nALL 16 VERIFICATION TESTS COMPLETED WITH 100% SUCCESS!")
+# 17. Auth Providers & Forgot / Reset Password OTP Flow
+r_prov = client.get('/api/auth/providers')
+assert r_prov.status_code == 200
+assert "google" in r_prov.json() and "yahoo" in r_prov.json()
+
+r_forgot = client.post('/api/auth/forgot-password', json={"email": test_email})
+assert r_forgot.status_code == 200, f"Forgot password failed: {r_forgot.text}"
+reset_otp = r_forgot.json()["dev_otp"]
+
+r_reset = client.post('/api/auth/reset-password', json={
+    "email": test_email,
+    "otp": reset_otp,
+    "new_password": "NewPassword@456",
+    "confirm_password": "NewPassword@456"
+})
+assert r_reset.status_code == 200, f"Reset password failed: {r_reset.text}"
+reset_token = r_reset.json()["access_token"]
+print("Test 17 Passed: Forgot password & 6-digit OTP password reset succeeded.")
+
+# 18. Authenticated Password Change
+r_chg = client.post('/api/auth/change-password', json={
+    "current_password": "NewPassword@456",
+    "new_password": "FinalPassword@789",
+    "confirm_password": "FinalPassword@789"
+}, headers={"Authorization": f"Bearer {reset_token}"})
+assert r_chg.status_code == 200, f"Change password failed: {r_chg.text}"
+r_relogin = client.post('/api/auth/login', json={
+    "email": test_email,
+    "password": "FinalPassword@789"
+})
+assert r_relogin.status_code == 200
+print("Test 18 Passed: Authenticated password change & re-login verified.")
+
+print("\nALL 18 VERIFICATION TESTS COMPLETED WITH 100% SUCCESS!")

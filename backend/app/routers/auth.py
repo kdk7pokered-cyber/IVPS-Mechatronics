@@ -17,7 +17,8 @@ from app.core.config import settings
 from app.models.models import User
 from app.schemas.schemas import (
     UserRegisterRequest, VerifyOtpRequest, ResendOtpRequest,
-    UserLoginRequest, UserResponse, Token, UserProfileUpdate,
+    UserLoginRequest, ForgotPasswordRequest, ResetPasswordRequest, ChangePasswordRequest,
+    UserResponse, Token, UserProfileUpdate,
     GoogleAuthRequest, GoogleCompleteRegistrationRequest, GoogleAuthResponse,
     OAuthAuthorizeResponse, OAuthCallbackRequest, OAuthCompleteRegistrationRequest, OAuthAuthResponse
 )
@@ -831,6 +832,79 @@ def login(login_data: UserLoginRequest, db: Session = Depends(get_db)):
         "token_type": "bearer",
         "user": user
     }
+
+@router.get("/providers")
+def get_auth_providers():
+    """Report configured OAuth providers and OTP policy."""
+    return {
+        "google": {"configured": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET)},
+        "yahoo": {"configured": bool(settings.YAHOO_CLIENT_ID and settings.YAHOO_CLIENT_SECRET)},
+        "otp_expire_minutes": settings.OTP_EXPIRE_MINUTES
+    }
+
+@router.post("/forgot-password")
+def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == req.email.lower().strip()).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="No account registered with this email address.")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Your account has been deactivated. Please contact support.")
+
+    otp = generate_otp()
+    user.verification_otp = otp
+    user.otp_expires_at = datetime.utcnow() + timedelta(minutes=settings.OTP_EXPIRE_MINUTES)
+    db.commit()
+
+    print(f"\n[IVPS MECHATRONICS PASSWORD RESET OTP] To: {user.email} | OTP: {otp}\n")
+
+    return {
+        "success": True,
+        "email": user.email,
+        "message": f"Password reset code sent to {user.email}. Valid for {settings.OTP_EXPIRE_MINUTES} minutes.",
+        "dev_otp": otp
+    }
+
+@router.post("/reset-password", response_model=Token)
+def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
+    if req.new_password != req.confirm_password:
+        raise HTTPException(status_code=400, detail="New passwords do not match.")
+
+    user = db.query(User).filter(User.email == req.email.lower().strip()).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="No account found with this email address.")
+    if not user.verification_otp or user.verification_otp != req.otp.strip():
+        raise HTTPException(status_code=400, detail="Invalid password reset code.")
+    if user.otp_expires_at and datetime.utcnow() > user.otp_expires_at:
+        raise HTTPException(status_code=400, detail="Reset code has expired. Please request a new one.")
+
+    user.hashed_password = get_password_hash(req.new_password)
+    user.verification_otp = None
+    user.otp_expires_at = None
+    user.is_verified = True
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(data={"sub": str(user.id), "role": user.role})
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": user
+    }
+
+@router.post("/change-password")
+def change_password(
+    req: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if req.new_password != req.confirm_password:
+        raise HTTPException(status_code=400, detail="New passwords do not match.")
+    if not current_user.hashed_password or not verify_password(req.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+
+    current_user.hashed_password = get_password_hash(req.new_password)
+    db.commit()
+    return {"success": True, "message": "Password updated successfully."}
 
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)):

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   Heart, Scale, MapPin, ShieldCheck, Lock, Unlock,
-  CheckCircle2, ChevronLeft, Phone, Mail, MessageSquare,
-  ZoomIn, Eye, MessageCircle
+  CheckCircle2, ChevronLeft, ChevronRight, Phone, Mail, MessageSquare,
+  ZoomIn, Eye, MessageCircle, Copy, Check, Maximize2, X
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { api } from '../services/api';
@@ -10,9 +10,10 @@ import { MachineDetailData, UnlockedBrokerContact } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useCompare } from '../context/CompareContext';
+import { useToast } from '../context/ToastContext';
 import { UnlockPaymentModal } from '../components/payment/UnlockPaymentModal';
 import { SendEnquiryModal } from '../components/enquiry/SendEnquiryModal';
-import { Reveal } from '../components/motion/MotionPrimitives';
+import { MagneticButton, Reveal } from '../components/motion/MotionPrimitives';
 
 interface MachineDetailPageProps {
   machineId: number;
@@ -23,6 +24,8 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
   const [machine, setMachine] = useState<MachineDetailData | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,6 +33,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
   const { user } = useAuth();
   const { isSaved, toggleWishlist } = useWishlist();
   const { isCompared, addToCompare } = useCompare();
+  const { showToast } = useToast();
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -45,6 +49,13 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
     };
     fetchDetail();
   }, [machineId]);
+
+  const handleCopy = (label: string, val: string) => {
+    navigator.clipboard.writeText(val);
+    setCopiedField(label);
+    showToast(`${label} copied to clipboard`, 'success');
+    setTimeout(() => setCopiedField(null), 1800);
+  };
 
   if (isLoading) {
     return (
@@ -90,7 +101,6 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Back Navigation Breadcrumb */}
       <button
         onClick={() => onNavigate(machine.listing_type === 'new' ? 'new-machines' : 'used-machines')}
         className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-400 font-semibold transition group"
@@ -101,7 +111,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
       {/* Top Header */}
       <Reveal>
-        <div className="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="titanium-panel rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold text-xs uppercase tracking-wide border border-amber-500/30">
@@ -127,17 +137,11 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
             </h1>
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-1">
-              <span>
-                OEM: <strong className="text-white">{machine.manufacturer}</strong>
-              </span>
+              <span>OEM: <strong className="text-white">{machine.manufacturer}</strong></span>
               <span className="text-slate-700">•</span>
-              <span>
-                Model: <strong className="text-white font-mono">{machine.model}</strong>
-              </span>
+              <span>Model: <strong className="text-white font-mono">{machine.model}</strong></span>
               <span className="text-slate-700">•</span>
-              <span>
-                Year: <strong className="text-white font-mono">{machine.year}</strong>
-              </span>
+              <span>Year: <strong className="text-white font-mono">{machine.year}</strong></span>
               <span className="text-slate-700">•</span>
               <span className="flex items-center gap-1 text-slate-300">
                 <MapPin className="w-3.5 h-3.5 text-amber-400" />
@@ -197,12 +201,11 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
         </div>
       </Reveal>
 
-      {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column */}
         <div className="lg:col-span-2 space-y-8">
-          {/* Gallery */}
-          <div className="glass-panel rounded-3xl p-4 sm:p-6 space-y-4">
+          {/* Interactive Gallery + Lightbox Trigger */}
+          <div className="titanium-panel rounded-3xl p-4 sm:p-6 space-y-4">
             <div className="relative h-80 sm:h-96 w-full rounded-2xl overflow-hidden bg-slate-950">
               <AnimatePresence mode="wait">
                 <motion.img
@@ -219,12 +222,23 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                   onClick={() => setIsZoomed(!isZoomed)}
                 />
               </AnimatePresence>
-              <button
-                onClick={() => setIsZoomed(!isZoomed)}
-                className="absolute bottom-3 right-3 p-2.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-white transition"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
+
+              <div className="absolute bottom-3 right-3 flex items-center gap-2">
+                <button
+                  onClick={() => setIsZoomed(!isZoomed)}
+                  className="p-2.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-white transition"
+                  title="Toggle Zoom"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setLightboxOpen(true)}
+                  className="p-2.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-amber-400 transition"
+                  title="Open Fullscreen Lightbox"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {images.length > 1 && (
@@ -249,9 +263,9 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
             )}
           </div>
 
-          {/* Technical Specifications Table */}
+          {/* Technical Specifications */}
           <Reveal>
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
               <div className="flex items-center gap-2 pb-4 border-b border-slate-800/80">
                 <ShieldCheck className="w-5 h-5 text-amber-400" />
                 <h2 className="font-display text-xl font-bold text-white">Technical Specifications</h2>
@@ -273,9 +287,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                       <td className="py-3 px-4 text-white font-medium">{machine.condition}</td>
                     </tr>
                     <tr className="border-b border-slate-800/80">
-                      <th className="py-3 px-4 font-semibold text-slate-400 bg-slate-950/50">
-                        Operating Usage
-                      </th>
+                      <th className="py-3 px-4 font-semibold text-slate-400 bg-slate-950/50">Operating Usage</th>
                       <td className="py-3 px-4 text-white font-mono font-medium">
                         {machine.listing_type === 'new'
                           ? '0 Hours (Brand New)'
@@ -299,9 +311,9 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
             </div>
           </Reveal>
 
-          {/* Machine Biography */}
+          {/* Biography */}
           <Reveal>
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
               <h2 className="font-display text-xl font-bold text-white border-b border-slate-800/80 pb-4">
                 Machine Biography & Technical Overview
               </h2>
@@ -342,7 +354,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
         {/* Right Column: Protected Broker Contact */}
         <div className="space-y-6">
-          <div className="glass-panel border-2 border-slate-800/90 rounded-3xl p-6 space-y-6 relative overflow-hidden sticky top-24">
+          <div className="titanium-panel border-2 border-slate-800/90 rounded-3xl p-6 space-y-6 relative overflow-hidden sticky top-24">
             <div className="flex items-center justify-between">
               <div className="text-xs font-mono font-black text-slate-300 uppercase tracking-wider">
                 Broker Contact
@@ -409,12 +421,26 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                         <span className="text-slate-400 flex items-center gap-2">
                           <Phone className="w-4 h-4 text-amber-400" /> Phone:
                         </span>
-                        <a
-                          href={`tel:${machine.unlocked_contact.phone}`}
-                          className="font-mono font-bold text-white hover:text-amber-400"
-                        >
-                          {machine.unlocked_contact.phone}
-                        </a>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={`tel:${machine.unlocked_contact.phone}`}
+                            className="font-mono font-bold text-white hover:text-amber-400"
+                          >
+                            {machine.unlocked_contact.phone}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy('Phone', machine.unlocked_contact!.phone!)}
+                            className="text-slate-500 hover:text-amber-400 transition"
+                            title="Copy phone number"
+                          >
+                            {copiedField === 'Phone' ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     )}
 
@@ -423,12 +449,26 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                         <span className="text-slate-400 flex items-center gap-2">
                           <Mail className="w-4 h-4 text-amber-400" /> Email:
                         </span>
-                        <a
-                          href={`mailto:${machine.unlocked_contact.email}`}
-                          className="font-mono text-white hover:text-amber-400 truncate max-w-[160px]"
-                        >
-                          {machine.unlocked_contact.email}
-                        </a>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={`mailto:${machine.unlocked_contact.email}`}
+                            className="font-mono text-white hover:text-amber-400 truncate max-w-[140px]"
+                          >
+                            {machine.unlocked_contact.email}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy('Email', machine.unlocked_contact!.email!)}
+                            className="text-slate-500 hover:text-amber-400 transition"
+                            title="Copy email"
+                          >
+                            {copiedField === 'Email' ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     )}
 
@@ -462,9 +502,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                     </span>
                   </div>
 
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
+                  <MagneticButton
                     onClick={() => {
                       if (!user) {
                         onNavigate('login');
@@ -476,7 +514,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                   >
                     <Unlock className="w-4 h-4 group-hover:scale-110 transition-transform" />
                     <span>Pay ₹{unlockFee.toFixed(0)} & Get Broker Contact</span>
-                  </motion.button>
+                  </MagneticButton>
 
                   <p className="text-[11px] text-slate-500 text-center">
                     Private cell numbers and WhatsApp links remain strictly confidential until access authorization.
@@ -485,7 +523,6 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
               )}
             </AnimatePresence>
 
-            {/* Broker Entity Profile */}
             <div className="pt-4 border-t border-slate-800/80 space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 font-black flex items-center justify-center text-base">
@@ -513,6 +550,58 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
           </div>
         </div>
       </div>
+
+      {/* Interactive Lightbox Modal */}
+      <AnimatePresence>
+        {lightboxOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxOpen(false)}
+            className="fixed inset-0 z-50 bg-black/92 backdrop-blur-xl flex items-center justify-center p-4"
+          >
+            <button
+              onClick={() => setLightboxOpen(false)}
+              className="absolute top-5 right-5 p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white hover:text-amber-400 transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-5xl w-full flex items-center justify-center gap-4"
+            >
+              {images.length > 1 && (
+                <button
+                  onClick={() => setActiveImageIndex((i) => (i - 1 + images.length) % images.length)}
+                  className="p-3 rounded-full bg-slate-900/90 border border-slate-700 text-white hover:border-amber-400 transition"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+              )}
+
+              <motion.img
+                key={images[activeImageIndex]}
+                initial={{ opacity: 0.4, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                src={images[activeImageIndex]}
+                alt={machine.title}
+                className="max-h-[82vh] rounded-2xl object-contain shadow-2xl border border-slate-800"
+              />
+
+              {images.length > 1 && (
+                <button
+                  onClick={() => setActiveImageIndex((i) => (i + 1) % images.length)}
+                  className="p-3 rounded-full bg-slate-900/90 border border-slate-700 text-white hover:border-amber-400 transition"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <UnlockPaymentModal
         machineId={machine.id}

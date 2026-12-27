@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard, Unlock, Lock, Clock, PlusCircle, ArrowUpRight, Phone,
   MessageCircle, Users, DollarSign, ShieldCheck, CheckCircle2, XCircle,
-  CheckSquare, Save
+  CheckSquare, Save, KeyRound, User as UserIcon
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -17,7 +17,7 @@ interface DashboardPageProps {
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initialTab = 'overview' }) => {
-  const { user } = useAuth();
+  const { user, updateProfile, changePassword } = useAuth();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<string>(initialTab);
@@ -39,11 +39,33 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
   const [customMachineFeeInput, setCustomMachineFeeInput] = useState<number | ''>('');
   const [updatingMachineFee, setUpdatingMachineFee] = useState(false);
 
+  // Account & Security Settings State
+  const [showSecurityPanel, setShowSecurityPanel] = useState(false);
+  const [profileName, setProfileName] = useState(user?.name || '');
+  const [profilePhone, setProfilePhone] = useState(user?.phone || '');
+  const [profileWhatsapp, setProfileWhatsapp] = useState(user?.whatsapp || '');
+  const [profileCompany, setProfileCompany] = useState(user?.company || '');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [savingPwd, setSavingPwd] = useState(false);
+
   useEffect(() => {
     if (initialTab) {
       setActiveTab(initialTab);
     }
   }, [initialTab]);
+
+  useEffect(() => {
+    if (user) {
+      setProfileName(user.name || '');
+      setProfilePhone(user.phone || '');
+      setProfileWhatsapp(user.whatsapp || '');
+      setProfileCompany(user.company || '');
+    }
+  }, [user]);
 
   const fetchDashboard = async () => {
     if (!user) return;
@@ -145,6 +167,42 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
     }
   };
 
+  const handleProfileSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      await updateProfile({
+        name: profileName,
+        phone: profilePhone,
+        whatsapp: profileWhatsapp,
+        company: profileCompany
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handlePasswordSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPwd !== confirmPwd) {
+      showToast('New passwords do not match.', 'error');
+      return;
+    }
+    setSavingPwd(true);
+    try {
+      await changePassword({
+        current_password: currentPwd,
+        new_password: newPwd,
+        confirm_password: confirmPwd
+      });
+      setCurrentPwd('');
+      setNewPwd('');
+      setConfirmPwd('');
+    } finally {
+      setSavingPwd(false);
+    }
+  };
+
   if (!user) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-24 text-center space-y-4">
@@ -165,7 +223,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Top Banner */}
       <Reveal>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 sm:p-8 rounded-3xl shadow-xl">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 titanium-panel p-6 sm:p-8 rounded-3xl">
           <div className="flex items-center gap-4">
             {user.profile_image ? (
               <img
@@ -210,19 +268,146 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           </div>
 
-          {(role === 'broker' || role === 'admin') && (
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => onNavigate('sell')}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-amber-500/20 transition self-start md:self-auto"
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={() => setShowSecurityPanel(!showSecurityPanel)}
+              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-xs font-bold transition ${
+                showSecurityPanel
+                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                  : 'bg-slate-950/90 border-slate-800 text-slate-300 hover:border-slate-700'
+              }`}
             >
-              <PlusCircle className="w-4 h-4" />
-              List a Machine
-            </motion.button>
-          )}
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Account & Security</span>
+            </button>
+
+            {(role === 'broker' || role === 'admin') && (
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                onClick={() => onNavigate('sell')}
+                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-amber-500/20 transition"
+              >
+                <PlusCircle className="w-4 h-4" />
+                List a Machine
+              </motion.button>
+            )}
+          </div>
         </div>
       </Reveal>
+
+      {/* Collapsible Account Profile & Security Panel */}
+      <AnimatePresence>
+        {showSecurityPanel && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <form onSubmit={handleProfileSave} className="space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-800/80 pb-3">
+                  <UserIcon className="w-4 h-4 text-amber-400" />
+                  <h3 className="font-display text-base font-bold text-white">Profile Details</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block font-mono text-[10px] text-slate-400 uppercase mb-1">Full Name</label>
+                    <input
+                      type="text"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[10px] text-slate-400 uppercase mb-1">Company</label>
+                    <input
+                      type="text"
+                      value={profileCompany}
+                      onChange={(e) => setProfileCompany(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[10px] text-slate-400 uppercase mb-1">Mobile</label>
+                    <input
+                      type="tel"
+                      value={profilePhone}
+                      onChange={(e) => setProfilePhone(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white focus:outline-none font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[10px] text-slate-400 uppercase mb-1">WhatsApp</label>
+                    <input
+                      type="tel"
+                      value={profileWhatsapp}
+                      onChange={(e) => setProfileWhatsapp(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white focus:outline-none font-mono"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
+                </button>
+              </form>
+
+              <form onSubmit={handlePasswordSave} className="space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-800/80 pb-3">
+                  <KeyRound className="w-4 h-4 text-amber-400" />
+                  <h3 className="font-display text-base font-bold text-white">Change Password</h3>
+                </div>
+                <div className="space-y-3 text-xs">
+                  <input
+                    type="password"
+                    required
+                    placeholder="Current Password"
+                    value={currentPwd}
+                    onChange={(e) => setCurrentPwd(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white focus:outline-none"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="New Password"
+                      value={newPwd}
+                      onChange={(e) => setNewPwd(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white focus:outline-none"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="Confirm New Password"
+                      value={confirmPwd}
+                      onChange={(e) => setConfirmPwd(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingPwd}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{savingPwd ? 'Updating...' : 'Update Password'}</span>
+                </button>
+              </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {isLoading && !summaryData && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -235,7 +420,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
       {/* 1. ADMIN DASHBOARD */}
       {role === 'admin' && summaryData?.stats && (
         <div className="space-y-8">
-          <div className="flex flex-wrap gap-1.5 p-1.5 glass-panel rounded-2xl">
+          <div className="flex flex-wrap gap-1.5 p-1.5 titanium-panel rounded-2xl">
             {[
               { id: 'overview', label: 'Overview & KPIs' },
               { id: 'fees', label: 'Contact Unlock Fee Settings (₹)', icon: <DollarSign className="w-3.5 h-3.5" /> },
@@ -269,7 +454,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-amber-400" /> Total Accounts
               </div>
@@ -279,7 +464,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               <div className="text-[10px] text-slate-500">{summaryData.stats.active_sellers} Active Brokers</div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <LayoutDashboard className="w-4 h-4 text-emerald-400" /> Approved Machinery
               </div>
@@ -291,7 +476,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-rose-400" /> Pending Moderation
               </div>
@@ -301,7 +486,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               <div className="text-[10px] text-slate-500">Awaiting Admin Action</div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <DollarSign className="w-4 h-4 text-amber-400" /> Unlock Revenue
               </div>
@@ -313,7 +498,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
           </div>
 
           {(activeTab === 'fees' || activeTab === 'overview') && (
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-amber-400" />
@@ -420,7 +605,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
           )}
 
           {(activeTab === 'transactions' || activeTab === 'overview') && (
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
                 <div className="flex items-center gap-2">
                   <Unlock className="w-5 h-5 text-emerald-400" />
@@ -477,7 +662,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
           )}
 
           {(activeTab === 'pending' || activeTab === 'overview') && (
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-amber-400" />
@@ -548,7 +733,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
           )}
 
           {(activeTab === 'users' || activeTab === 'overview') && (
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
               <h2 className="font-display text-lg font-bold text-white border-b border-slate-800/80 pb-4">
                 Registered Platform Directory ({allUsers.length})
               </h2>
@@ -630,7 +815,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
       {role === 'broker' && summaryData?.stats && (
         <div className="space-y-8">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Total Machinery</div>
               <div className="font-mono text-2xl font-black text-white">
                 <AnimatedCounter value={summaryData.stats.total_machines || 0} />
@@ -638,7 +823,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               <div className="text-[10px] text-emerald-400">{summaryData.stats.active_listings} Active Listings</div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Moderation Queue</div>
               <div className="font-mono text-2xl font-black text-amber-400">
                 <AnimatedCounter value={summaryData.stats.pending_approval || 0} />
@@ -646,7 +831,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               <div className="text-[10px] text-slate-500">Awaiting Verification</div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Buyer RFQs Received</div>
               <div className="font-mono text-2xl font-black text-white">
                 <AnimatedCounter value={summaryData.stats.enquiries_received || 0} />
@@ -654,7 +839,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               <div className="text-[10px] text-slate-500">Direct Inquiries</div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Contact Unlocks</div>
               <div className="font-mono text-2xl font-black text-amber-400">
                 <AnimatedCounter value={summaryData.stats.contact_unlocks_count || 0} />
@@ -663,7 +848,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           </div>
 
-          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
               <h2 className="font-display text-lg font-bold text-white">My Machinery Portfolio</h2>
               <button
@@ -717,7 +902,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           </div>
 
-          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
             <h2 className="font-display text-lg font-bold text-white border-b border-slate-800/80 pb-4">
               Received Commercial RFQs ({receivedEnquiries.length})
             </h2>
@@ -762,7 +947,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
       {role === 'buyer' && summaryData?.stats && (
         <div className="space-y-8">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Saved in Wishlist</div>
               <div className="font-mono text-2xl font-black text-white">
                 <AnimatedCounter value={summaryData.stats.saved_machines_count || 0} />
@@ -772,7 +957,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               </button>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Unlocked Contacts</div>
               <div className="font-mono text-2xl font-black text-emerald-400">
                 <AnimatedCounter value={summaryData.stats.unlocked_contacts_count || 0} />
@@ -780,7 +965,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               <div className="text-[10px] text-slate-500">Direct Mobile & WhatsApp</div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Enquiries Dispatched</div>
               <div className="font-mono text-2xl font-black text-white">
                 <AnimatedCounter value={summaryData.stats.enquiries_sent_count || 0} />
@@ -788,7 +973,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               <div className="text-[10px] text-slate-500">Commercial RFQs</div>
             </div>
 
-            <div className="p-5 rounded-2xl glass-panel space-y-1">
+            <div className="p-5 rounded-2xl titanium-panel space-y-1">
               <div className="text-xs text-slate-400">Total Spent on Unlocks</div>
               <div className="font-mono text-2xl font-black text-amber-400">
                 <AnimatedCounter value={Math.round(summaryData.stats.total_spent_on_unlocks || 0)} prefix="₹" />
@@ -797,7 +982,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           </div>
 
-          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
               <div className="flex items-center gap-2">
                 <Unlock className="w-5 h-5 text-emerald-400" />
@@ -886,7 +1071,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             )}
           </div>
 
-          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
             <h2 className="font-display text-lg font-bold text-white border-b border-slate-800/80 pb-4">
               My Sent RFQ Enquiries ({sentEnquiries.length})
             </h2>

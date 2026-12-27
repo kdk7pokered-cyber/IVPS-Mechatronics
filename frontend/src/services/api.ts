@@ -79,6 +79,51 @@ export const api = {
     return handleResponse<{ success: boolean; email: string; message: string; dev_otp?: string }>(res);
   },
 
+  async getAuthProviders() {
+    const res = await fetch(`${API_BASE}/auth/providers`);
+    return handleResponse<{
+      google: { configured: boolean };
+      yahoo: { configured: boolean };
+      otp_expire_minutes: number;
+    }>(res);
+  },
+
+  async forgotPassword(email: string) {
+    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    return handleResponse<{ success: boolean; email: string; message: string; dev_otp?: string }>(res);
+  },
+
+  async resetPassword(data: {
+    email: string;
+    otp: string;
+    new_password: string;
+    confirm_password: string;
+  }) {
+    const res = await fetch(`${API_BASE}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return handleResponse<{ access_token: string; token_type: string; user: User }>(res);
+  },
+
+  async changePassword(data: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+  }) {
+    const res = await fetch(`${API_BASE}/auth/change-password`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
   async loginWithGoogle(data: {
     id_token?: string;
     code?: string;

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Scale, Trash2, ArrowRight, Plus } from 'lucide-react';
+import React, { useState } from 'react';
+import { Scale, Trash2, ArrowRight, Plus, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCompare } from '../context/CompareContext';
 import { Reveal } from '../components/motion/MotionPrimitives';
@@ -10,6 +10,7 @@ interface ComparePageProps {
 
 export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
   const { compareList, removeFromCompare, clearCompare } = useCompare();
+  const [highlightDiff, setHighlightDiff] = useState(true);
 
   if (compareList.length === 0) {
     return (
@@ -17,7 +18,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
         <motion.div
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="w-20 h-20 rounded-3xl glass-panel text-amber-400 mx-auto flex items-center justify-center shadow-xl"
+          className="w-20 h-20 rounded-3xl titanium-panel text-amber-400 mx-auto flex items-center justify-center shadow-xl"
         >
           <Scale className="w-9 h-9" />
         </motion.div>
@@ -41,6 +42,10 @@ export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
     );
   }
 
+  const maxPrice = Math.max(...compareList.map((m) => m.price), 1);
+  const minPrice = Math.min(...compareList.map((m) => m.price));
+  const hasDiff = (vals: (string | number)[]) => new Set(vals).size > 1;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <Reveal>
@@ -55,14 +60,27 @@ export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setHighlightDiff(!highlightDiff)}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition ${
+                highlightDiff
+                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Highlight Differences</span>
+            </button>
+
             {compareList.length < 4 && (
               <button
                 onClick={() => onNavigate('new-machines')}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-300 transition"
               >
                 <Plus className="w-4 h-4 text-amber-400" />
-                Add More Machines
+                Add More
               </button>
             )}
             <button
@@ -76,7 +94,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
         </div>
       </Reveal>
 
-      <div className="overflow-x-auto glass-panel rounded-3xl p-4 sm:p-6">
+      <div className="overflow-x-auto titanium-panel rounded-3xl p-4 sm:p-6">
         <table className="w-full text-xs text-left border-collapse">
           <thead>
             <tr>
@@ -128,17 +146,37 @@ export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
           </thead>
 
           <tbody className="divide-y divide-slate-800/80">
-            <tr>
+            <tr className={highlightDiff && hasDiff(compareList.map((m) => m.price)) ? 'bg-amber-500/[0.04]' : ''}>
               <th className="p-4 font-bold text-slate-400 bg-slate-950/40">Asking Price</th>
-              {compareList.map((m) => (
-                <td key={m.id} className="p-4 font-mono font-black text-amber-400 text-sm">
-                  ₹{m.price.toLocaleString('en-IN')}
-                  {m.negotiable && <span className="block text-[10px] text-slate-400 font-sans font-normal">Negotiable</span>}
-                </td>
-              ))}
+              {compareList.map((m) => {
+                const isBest = compareList.length > 1 && m.price === minPrice;
+                const pct = Math.max(18, Math.round((m.price / maxPrice) * 100));
+                return (
+                  <td key={m.id} className="p-4">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-black text-amber-400 text-sm">
+                        ₹{m.price.toLocaleString('en-IN')}
+                      </span>
+                      {isBest && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
+                          Lowest
+                        </span>
+                      )}
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-800 mt-2 overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${pct}%` }}
+                        transition={{ duration: 0.5 }}
+                        className="h-full bg-gradient-to-r from-amber-500 to-amber-300 rounded-full"
+                      />
+                    </div>
+                  </td>
+                );
+              })}
             </tr>
 
-            <tr>
+            <tr className={highlightDiff && hasDiff(compareList.map((m) => m.listing_type)) ? 'bg-amber-500/[0.04]' : ''}>
               <th className="p-4 font-bold text-slate-400 bg-slate-950/40">Market Segment</th>
               {compareList.map((m) => (
                 <td key={m.id} className="p-4 font-semibold text-white">
@@ -151,7 +189,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
               ))}
             </tr>
 
-            <tr>
+            <tr className={highlightDiff && hasDiff(compareList.map((m) => m.manufacturer)) ? 'bg-amber-500/[0.04]' : ''}>
               <th className="p-4 font-bold text-slate-400 bg-slate-950/40">Manufacturer</th>
               {compareList.map((m) => (
                 <td key={m.id} className="p-4 font-medium text-white">{m.manufacturer}</td>
@@ -165,21 +203,21 @@ export const ComparePage: React.FC<ComparePageProps> = ({ onNavigate }) => {
               ))}
             </tr>
 
-            <tr>
+            <tr className={highlightDiff && hasDiff(compareList.map((m) => m.year)) ? 'bg-amber-500/[0.04]' : ''}>
               <th className="p-4 font-bold text-slate-400 bg-slate-950/40">Manufacturing Year</th>
               {compareList.map((m) => (
                 <td key={m.id} className="p-4 font-mono font-medium text-white">{m.year}</td>
               ))}
             </tr>
 
-            <tr>
+            <tr className={highlightDiff && hasDiff(compareList.map((m) => m.condition)) ? 'bg-amber-500/[0.04]' : ''}>
               <th className="p-4 font-bold text-slate-400 bg-slate-950/40">Condition Rating</th>
               {compareList.map((m) => (
                 <td key={m.id} className="p-4 font-medium text-white">{m.condition}</td>
               ))}
             </tr>
 
-            <tr>
+            <tr className={highlightDiff && hasDiff(compareList.map((m) => m.usage_hours)) ? 'bg-amber-500/[0.04]' : ''}>
               <th className="p-4 font-bold text-slate-400 bg-slate-950/40">Operating Usage</th>
               {compareList.map((m) => (
                 <td key={m.id} className="p-4 font-mono font-medium text-white">
