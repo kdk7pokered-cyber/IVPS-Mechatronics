@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -6,6 +7,7 @@ import { CompareProvider } from './context/CompareContext';
 import { Navbar } from './components/layout/Navbar';
 import { MobileNav } from './components/layout/MobileNav';
 import { Footer } from './components/layout/Footer';
+import { PageTransition } from './components/motion/MotionPrimitives';
 
 import { LandingPage } from './pages/LandingPage';
 import { NewMachinesPage } from './pages/NewMachinesPage';
@@ -50,82 +52,101 @@ export function App() {
   };
 
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <WishlistProvider>
-          <CompareProvider>
-            <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-amber-500 selection:text-slate-950">
-              {/* Header */}
-              <Navbar currentView={currentView} onNavigate={handleNavigate} />
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>
+        <AuthProvider>
+          <WishlistProvider>
+            <CompareProvider>
+              <div className="min-h-screen bg-[#06090f] text-slate-100 flex flex-col selection:bg-amber-500 selection:text-slate-950">
+                <Navbar currentView={currentView} onNavigate={handleNavigate} />
 
-              {/* Dynamic View Body */}
-              <main className="flex-1">
-                {currentView === 'landing' && (
-                  <LandingPage onNavigate={handleNavigate} />
-                )}
+                <main className="flex-1">
+                  <AnimatePresence mode="wait">
+                    {currentView === 'landing' && (
+                      <PageTransition viewKey="landing">
+                        <LandingPage onNavigate={handleNavigate} />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'new-machines' && (
-                  <NewMachinesPage
-                    initialFilters={passedFilters}
-                    onNavigate={handleNavigate}
-                  />
-                )}
+                    {currentView === 'new-machines' && (
+                      <PageTransition viewKey="new-machines">
+                        <NewMachinesPage
+                          initialFilters={passedFilters}
+                          onNavigate={handleNavigate}
+                        />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'used-machines' && (
-                  <UsedMachinesPage
-                    initialFilters={passedFilters}
-                    onNavigate={handleNavigate}
-                  />
-                )}
+                    {currentView === 'used-machines' && (
+                      <PageTransition viewKey="used-machines">
+                        <UsedMachinesPage
+                          initialFilters={passedFilters}
+                          onNavigate={handleNavigate}
+                        />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'machine-detail' && selectedMachineId && (
-                  <MachineDetailPage
-                    machineId={selectedMachineId}
-                    onNavigate={handleNavigate}
-                  />
-                )}
+                    {currentView === 'machine-detail' && selectedMachineId && (
+                      <PageTransition viewKey={`machine-detail-${selectedMachineId}`}>
+                        <MachineDetailPage
+                          machineId={selectedMachineId}
+                          onNavigate={handleNavigate}
+                        />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'sell' && (
-                  <SellMachinePage onNavigate={handleNavigate} />
-                )}
+                    {currentView === 'sell' && (
+                      <PageTransition viewKey="sell">
+                        <SellMachinePage onNavigate={handleNavigate} />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'compare' && (
-                  <ComparePage onNavigate={handleNavigate} />
-                )}
+                    {currentView === 'compare' && (
+                      <PageTransition viewKey="compare">
+                        <ComparePage onNavigate={handleNavigate} />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'wishlist' && (
-                  <WishlistPage onNavigate={handleNavigate} />
-                )}
+                    {currentView === 'wishlist' && (
+                      <PageTransition viewKey="wishlist">
+                        <WishlistPage onNavigate={handleNavigate} />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'dashboard' && (
-                  <DashboardPage
-                    onNavigate={handleNavigate}
-                    initialTab={dashboardTab}
-                  />
-                )}
+                    {currentView === 'dashboard' && (
+                      <PageTransition viewKey="dashboard">
+                        <DashboardPage
+                          onNavigate={handleNavigate}
+                          initialTab={dashboardTab}
+                        />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'login' && (
-                  <LoginPage onNavigate={handleNavigate} />
-                )}
+                    {currentView === 'login' && (
+                      <PageTransition viewKey="login">
+                        <LoginPage onNavigate={handleNavigate} />
+                      </PageTransition>
+                    )}
 
-                {currentView === 'register' && (
-                  <RegisterPage
-                    onNavigate={handleNavigate}
-                    initialEmail={registerEmail}
-                  />
-                )}
-              </main>
+                    {currentView === 'register' && (
+                      <PageTransition viewKey="register">
+                        <RegisterPage
+                          onNavigate={handleNavigate}
+                          initialEmail={registerEmail}
+                        />
+                      </PageTransition>
+                    )}
+                  </AnimatePresence>
+                </main>
 
-              {/* Mobile Bottom Navigation */}
-              <MobileNav currentView={currentView} onNavigate={handleNavigate} />
-
-              {/* Industrial Footer */}
-              <Footer onNavigate={handleNavigate} />
-            </div>
-          </CompareProvider>
-        </WishlistProvider>
-      </AuthProvider>
-    </ToastProvider>
+                <MobileNav currentView={currentView} onNavigate={handleNavigate} />
+                <Footer onNavigate={handleNavigate} />
+              </div>
+            </CompareProvider>
+          </WishlistProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </MotionConfig>
   );
 }
 

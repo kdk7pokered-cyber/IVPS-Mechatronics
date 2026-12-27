@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-  LayoutDashboard, Unlock, Lock, MessageSquare, CreditCard, ShieldCheck,
-  CheckCircle2, XCircle, Clock, PlusCircle, ArrowUpRight, Phone,
-  Mail, MessageCircle, MapPin, Eye, Users, DollarSign, RefreshCw,
-  Settings, CheckSquare, Edit2, Save
+  LayoutDashboard, Unlock, Lock, Clock, PlusCircle, ArrowUpRight, Phone,
+  MessageCircle, Users, DollarSign, ShieldCheck, CheckCircle2, XCircle,
+  CheckSquare, Save
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { EnquiryItem, FeeSettingsResponse, UnlockTransactionItem } from '../types';
+import { AnimatedCounter, Reveal } from '../components/motion/MotionPrimitives';
 
 interface DashboardPageProps {
   onNavigate: (view: string, id?: number, filterState?: any, tab?: string) => void;
@@ -28,14 +29,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fee management state (Admin)
   const [feeSettings, setFeeSettings] = useState<FeeSettingsResponse | null>(null);
   const [platformFeeInput, setPlatformFeeInput] = useState<number>(99);
   const [updatingPlatformFee, setUpdatingPlatformFee] = useState(false);
   const [unlockTransactions, setUnlockTransactions] = useState<UnlockTransactionItem[]>([]);
   const [totalUnlockRevenue, setTotalUnlockRevenue] = useState<number>(0);
 
-  // Per-machine fee editing state
   const [selectedMachineForFee, setSelectedMachineForFee] = useState<number | ''>('');
   const [customMachineFeeInput, setCustomMachineFeeInput] = useState<number | ''>('');
   const [updatingMachineFee, setUpdatingMachineFee] = useState(false);
@@ -118,7 +117,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
     try {
       const res = await api.updatePlatformFee(platformFeeInput);
       showToast(res.message, 'success');
-      setFeeSettings((prev) => prev ? { ...prev, default_contact_unlock_fee: platformFeeInput } : null);
+      setFeeSettings((prev) => (prev ? { ...prev, default_contact_unlock_fee: platformFeeInput } : null));
     } catch (err: any) {
       showToast(err.message || 'Error updating platform fee', 'error');
     } finally {
@@ -148,8 +147,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
 
   if (!user) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-black text-white">Please Sign In to Access Your Portal</h2>
+      <div className="max-w-4xl mx-auto px-4 py-24 text-center space-y-4">
+        <h2 className="font-display text-2xl font-black text-white">Please Sign In to Access Your Portal</h2>
         <button
           onClick={() => onNavigate('login')}
           className="px-6 py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs"
@@ -164,164 +163,161 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Top Banner with User Greeting & Role Details */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl">
-        <div className="flex items-center gap-4">
-          {user.profile_image ? (
-            <img
-              src={user.profile_image}
-              alt={user.name}
-              className="w-14 h-14 rounded-2xl object-cover border border-amber-500/30"
-            />
-          ) : (
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 font-black text-xl flex items-center justify-center border border-amber-500/30">
-              {user.name.charAt(0)}
-            </div>
-          )}
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-black text-white">{user.name}</h1>
-              <span className={`px-2.5 py-0.5 rounded text-xs font-black uppercase border ${
-                role === 'admin'
-                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                  : role === 'broker'
-                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                  : 'bg-blue-500/20 text-blue-300 border-blue-500/30'
-              }`}>
-                {role === 'broker' ? 'Certified Broker' : role === 'admin' ? 'Super Admin' : 'Industrial Buyer'}
-              </span>
-              {user.is_google_verified ? (
-                <span className="text-xs text-blue-300 font-bold flex items-center gap-1 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/30">
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-400" /> ✓ Google Verified Email
+      {/* Top Banner */}
+      <Reveal>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 sm:p-8 rounded-3xl shadow-xl">
+          <div className="flex items-center gap-4">
+            {user.profile_image ? (
+              <img
+                src={user.profile_image}
+                alt={user.name}
+                className="w-14 h-14 rounded-2xl object-cover border border-amber-500/30"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/30 to-amber-600/10 text-amber-300 font-black text-xl flex items-center justify-center border border-amber-500/35">
+                {user.name.charAt(0)}
+              </div>
+            )}
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-2xl font-black text-white">{user.name}</h1>
+                <span
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-black uppercase border ${
+                    role === 'admin'
+                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                      : role === 'broker'
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                      : 'bg-blue-500/20 text-blue-300 border-blue-500/30'
+                  }`}
+                >
+                  {role === 'broker' ? 'Certified Broker' : role === 'admin' ? 'Super Admin' : 'Industrial Buyer'}
                 </span>
-              ) : user.is_verified ? (
-                <span className="text-xs text-emerald-400 font-bold flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Verified
-                </span>
-              ) : null}
+                {user.is_google_verified ? (
+                  <span className="text-xs text-blue-300 font-bold flex items-center gap-1 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/30">
+                    <ShieldCheck className="w-3.5 h-3.5 text-blue-400" /> ✓ Google Verified Email
+                  </span>
+                ) : user.is_verified ? (
+                  <span className="text-xs text-emerald-400 font-bold flex items-center gap-1 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Verified
+                  </span>
+                ) : null}
+              </div>
+              <p className="text-xs text-slate-400 mt-1">
+                {user.company ? `${user.company} • ` : ''}
+                <span className="font-semibold text-slate-300">{user.email}</span>
+                {user.phone ? ` • ${user.phone}` : ''}
+              </p>
             </div>
-            <p className="text-xs text-slate-400 mt-1">
-              {user.company ? `${user.company} • ` : ''}
-              <span className="font-semibold text-slate-300">{user.email}</span>
-              {user.is_google_verified && (
-                <span className="text-blue-400 ml-1.5 font-semibold text-[11px]">(Google Identity)</span>
-              )}
-              {user.phone ? ` • ${user.phone}` : ''}
-            </p>
           </div>
+
+          {(role === 'broker' || role === 'admin') && (
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => onNavigate('sell')}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-amber-500/20 transition self-start md:self-auto"
+            >
+              <PlusCircle className="w-4 h-4" />
+              List a Machine
+            </motion.button>
+          )}
         </div>
+      </Reveal>
 
-        {/* Action Button */}
-        {(role === 'broker' || role === 'admin') && (
-          <button
-            onClick={() => onNavigate('sell')}
-            className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-amber-500/20 transition self-start md:self-auto"
-          >
-            <PlusCircle className="w-4 h-4" />
-            List a Machine
-          </button>
-        )}
-      </div>
+      {isLoading && !summaryData && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 rounded-2xl bg-slate-900 border border-slate-800 shimmer-surface" />
+          ))}
+        </div>
+      )}
 
-      {/* ====================================================================== */}
-      {/* 1. ADMIN DASHBOARD & CONTROLS                                          */}
-      {/* ====================================================================== */}
+      {/* 1. ADMIN DASHBOARD */}
       {role === 'admin' && summaryData?.stats && (
         <div className="space-y-8">
-          {/* Admin Navigation Tabs */}
-          <div className="flex flex-wrap gap-2 p-1 bg-slate-900 border border-slate-800 rounded-2xl">
-            <button
-              onClick={() => setActiveTab('overview')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                activeTab === 'overview' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Overview & KPIs
-            </button>
-            <button
-              onClick={() => setActiveTab('fees')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeTab === 'fees' ? 'bg-amber-500 text-slate-950' : 'text-amber-400 hover:text-white'
-              }`}
-            >
-              <DollarSign className="w-3.5 h-3.5" />
-              Contact Unlock Fee Settings (₹)
-            </button>
-            <button
-              onClick={() => setActiveTab('pending')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeTab === 'pending' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <CheckSquare className="w-3.5 h-3.5" />
-              Moderation Queue ({pendingMachines.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('transactions')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeTab === 'transactions' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Unlock className="w-3.5 h-3.5" />
-              Unlock Ledger ({unlockTransactions.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('users')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeTab === 'users' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              Brokers & Users ({allUsers.length})
-            </button>
+          <div className="flex flex-wrap gap-1.5 p-1.5 glass-panel rounded-2xl">
+            {[
+              { id: 'overview', label: 'Overview & KPIs' },
+              { id: 'fees', label: 'Contact Unlock Fee Settings (₹)', icon: <DollarSign className="w-3.5 h-3.5" /> },
+              { id: 'pending', label: `Moderation Queue (${pendingMachines.length})`, icon: <CheckSquare className="w-3.5 h-3.5" /> },
+              { id: 'transactions', label: `Unlock Ledger (${unlockTransactions.length})`, icon: <Unlock className="w-3.5 h-3.5" /> },
+              { id: 'users', label: `Brokers & Users (${allUsers.length})`, icon: <Users className="w-3.5 h-3.5" /> }
+            ].map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    active ? 'text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="adminTabPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-amber-400 shadow-md"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Admin KPI Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-amber-400" /> Total Accounts
               </div>
-              <div className="text-2xl font-black text-white">{summaryData.stats.total_users}</div>
+              <div className="font-mono text-2xl font-black text-white">
+                <AnimatedCounter value={summaryData.stats.total_users || 0} />
+              </div>
               <div className="text-[10px] text-slate-500">{summaryData.stats.active_sellers} Active Brokers</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <LayoutDashboard className="w-4 h-4 text-emerald-400" /> Approved Machinery
               </div>
-              <div className="text-2xl font-black text-emerald-400">{summaryData.stats.approved_listings}</div>
+              <div className="font-mono text-2xl font-black text-emerald-400">
+                <AnimatedCounter value={summaryData.stats.approved_listings || 0} />
+              </div>
               <div className="text-[10px] text-slate-500">
                 {summaryData.stats.new_machines} New / {summaryData.stats.used_machines} Second-Hand
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-rose-400" /> Pending Moderation
               </div>
-              <div className="text-2xl font-black text-rose-400">{summaryData.stats.pending_listings}</div>
+              <div className="font-mono text-2xl font-black text-rose-400">
+                <AnimatedCounter value={summaryData.stats.pending_listings || 0} />
+              </div>
               <div className="text-[10px] text-slate-500">Awaiting Admin Action</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400 flex items-center gap-1.5">
                 <DollarSign className="w-4 h-4 text-amber-400" /> Unlock Revenue
               </div>
-              <div className="text-2xl font-black text-amber-400">
-                ₹{totalUnlockRevenue.toLocaleString('en-IN')}
+              <div className="font-mono text-2xl font-black text-amber-400">
+                <AnimatedCounter value={Math.round(totalUnlockRevenue)} prefix="₹" />
               </div>
               <div className="text-[10px] text-slate-500">{unlockTransactions.length} Paid Unlocks</div>
             </div>
           </div>
 
-          {/* TAB: CONTACT UNLOCK FEE SETTINGS (CRITICAL BUSINESS REQUIREMENT) */}
           {(activeTab === 'fees' || activeTab === 'overview') && (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-amber-400" />
-                  <h2 className="text-lg font-bold text-white">
+                  <h2 className="font-display text-lg font-bold text-white">
                     Contact Unlock Fee Configuration
                   </h2>
                 </div>
@@ -329,8 +325,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* 1. Global Default Fee Card */}
-                <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
+                <div className="p-5 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-white">Platform Default Unlock Fee</h3>
@@ -338,8 +333,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                         Applied across all machines unless overridden per machine.
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 font-mono font-bold text-sm">
-                      Current: ₹{feeSettings?.default_contact_unlock_fee || 99}
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-mono font-bold text-sm">
+                      ₹{feeSettings?.default_contact_unlock_fee || 99}
                     </span>
                   </div>
 
@@ -358,7 +353,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                     <button
                       onClick={handleSavePlatformFee}
                       disabled={updatingPlatformFee}
-                      className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
+                      className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{updatingPlatformFee ? 'Updating...' : 'Update Default Fee'}</span>
@@ -366,12 +361,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                   </div>
                 </div>
 
-                {/* 2. Per-Machine Custom Fee Override */}
-                <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
+                <div className="p-5 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-4">
                   <div>
                     <h3 className="text-sm font-bold text-white">Per-Machine Custom Fee Override</h3>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Set a custom unlock fee for high-value equipment or leave empty to use platform default.
+                      Set a custom unlock fee for specific equipment or leave blank for default.
                     </p>
                   </div>
 
@@ -407,13 +401,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                           placeholder="Override fee (or empty for default)"
                           value={customMachineFeeInput}
                           onChange={(e) => setCustomMachineFeeInput(e.target.value === '' ? '' : Number(e.target.value))}
-                          className="w-full bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none"
+                          className="w-full bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none font-mono"
                         />
                       </div>
                       <button
                         onClick={handleSaveMachineFee}
                         disabled={updatingMachineFee || !selectedMachineForFee}
-                        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 disabled:opacity-40"
+                        className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 disabled:opacity-40"
                       >
                         <Save className="w-3.5 h-3.5 text-amber-400" />
                         <span>Save Custom Fee</span>
@@ -425,18 +419,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           )}
 
-          {/* TAB: UNLOCK TRANSACTIONS LEDGER */}
           {(activeTab === 'transactions' || activeTab === 'overview') && (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
                 <div className="flex items-center gap-2">
                   <Unlock className="w-5 h-5 text-emerald-400" />
-                  <h2 className="text-lg font-bold text-white">
+                  <h2 className="font-display text-lg font-bold text-white">
                     Contact Unlock Transactions Ledger ({unlockTransactions.length})
                   </h2>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-slate-400">Total Unlocks Revenue: </span>
+                  <span className="text-xs text-slate-400">Total Revenue: </span>
                   <span className="text-base font-black text-amber-400 font-mono">
                     ₹{totalUnlockRevenue.toLocaleString('en-IN')}
                   </span>
@@ -448,7 +441,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="text-slate-400 uppercase bg-slate-950/60 border-b border-slate-800">
+                    <thead className="text-slate-400 uppercase bg-slate-950/60 border-b border-slate-800 font-mono">
                       <tr>
                         <th className="p-3">Transaction</th>
                         <th className="p-3">Buyer</th>
@@ -458,9 +451,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                         <th className="p-3 text-right">Date</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800 font-medium">
+                    <tbody className="divide-y divide-slate-800/80 font-medium">
                       {unlockTransactions.map((tx) => (
-                        <tr key={tx.unlock_id} className="hover:bg-slate-950/40">
+                        <tr key={tx.unlock_id} className="hover:bg-white/[0.02]">
                           <td className="p-3 font-mono text-amber-400">#UL-{tx.unlock_id}</td>
                           <td className="p-3">
                             <div className="text-white font-bold">{tx.buyer_name}</div>
@@ -483,13 +476,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           )}
 
-          {/* TAB: MODERATION QUEUE */}
           {(activeTab === 'pending' || activeTab === 'overview') && (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-amber-400" />
-                  <h2 className="text-lg font-bold text-white">
+                  <h2 className="font-display text-lg font-bold text-white">
                     Listing Moderation Queue ({pendingMachines.length})
                   </h2>
                 </div>
@@ -506,7 +498,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                   {pendingMachines.map((m) => (
                     <div
                       key={m.id}
-                      className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4"
+                      className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-4 w-full sm:w-auto">
                         <img
@@ -519,7 +511,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                           <div className="text-xs text-slate-400 mt-0.5">
                             {m.category} • Broker: <strong className="text-amber-400">{m.broker_name}</strong> ({m.broker_email})
                           </div>
-                          <div className="text-xs font-bold text-amber-400 mt-1">
+                          <div className="font-mono text-xs font-bold text-amber-400 mt-1">
                             ₹{m.price.toLocaleString('en-IN')} • {m.condition}
                           </div>
                         </div>
@@ -555,15 +547,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           )}
 
-          {/* TAB: USERS & BROKERS DIRECTORY */}
           {(activeTab === 'users' || activeTab === 'overview') && (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-              <h2 className="text-lg font-bold text-white border-b border-slate-800 pb-4">
+            <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+              <h2 className="font-display text-lg font-bold text-white border-b border-slate-800/80 pb-4">
                 Registered Platform Directory ({allUsers.length})
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="text-slate-400 uppercase bg-slate-950/60 border-b border-slate-800">
+                  <thead className="text-slate-400 uppercase bg-slate-950/60 border-b border-slate-800 font-mono">
                     <tr>
                       <th className="p-3">User</th>
                       <th className="p-3">Role</th>
@@ -573,9 +564,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-slate-800/80">
                     {allUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-950/30">
+                      <tr key={u.id} className="hover:bg-white/[0.02]">
                         <td className="p-3">
                           <div className="flex items-center gap-2">
                             {u.profile_image ? (
@@ -590,23 +581,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                               <div className="text-slate-400 text-[11px] flex items-center gap-1.5">
                                 <span>{u.email}</span>
                                 {u.is_google_verified && (
-                                  <span className="text-[10px] text-blue-400 font-semibold flex items-center gap-0.5">
-                                    ✓ Google
-                                  </span>
+                                  <span className="text-[10px] text-blue-400 font-semibold">✓ Google</span>
                                 )}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="p-3 font-semibold uppercase text-amber-400">
-                          {u.role === 'broker' ? 'Broker' : u.role === 'admin' ? 'Admin' : 'Buyer'}
-                        </td>
+                        <td className="p-3 font-mono font-semibold uppercase text-amber-400">{u.role}</td>
                         <td className="p-3 text-slate-300">{u.company || '-'}</td>
                         <td className="p-3 font-mono text-slate-300">{u.phone || '-'}</td>
                         <td className="p-3">
                           <div className="flex flex-col gap-1 items-start">
                             {u.is_google_verified && (
-                              <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30 text-[10px] flex items-center gap-1">
+                              <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30 text-[10px]">
                                 ✓ Google Verified Email
                               </span>
                             )}
@@ -626,7 +613,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                             onClick={() => handleToggleVerifyUser(u.id)}
                             className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition"
                           >
-                            {u.is_verified ? 'Revoke Status' : 'Grant Verified'}
+                            {u.is_verified ? 'Revoke' : 'Grant Verified'}
                           </button>
                         </td>
                       </tr>
@@ -639,42 +626,46 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
         </div>
       )}
 
-      {/* ====================================================================== */}
-      {/* 2. BROKER DASHBOARD VIEW                                               */}
-      {/* ====================================================================== */}
+      {/* 2. BROKER DASHBOARD */}
       {role === 'broker' && summaryData?.stats && (
         <div className="space-y-8">
-          {/* Broker KPI Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400">Total Machinery</div>
-              <div className="text-2xl font-black text-white">{summaryData.stats.total_machines}</div>
+              <div className="font-mono text-2xl font-black text-white">
+                <AnimatedCounter value={summaryData.stats.total_machines || 0} />
+              </div>
               <div className="text-[10px] text-emerald-400">{summaryData.stats.active_listings} Active Listings</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <div className="text-xs text-slate-400">Moderation Status</div>
-              <div className="text-2xl font-black text-amber-400">{summaryData.stats.pending_approval}</div>
-              <div className="text-[10px] text-slate-500">Awaiting Admin Verification</div>
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
+              <div className="text-xs text-slate-400">Moderation Queue</div>
+              <div className="font-mono text-2xl font-black text-amber-400">
+                <AnimatedCounter value={summaryData.stats.pending_approval || 0} />
+              </div>
+              <div className="text-[10px] text-slate-500">Awaiting Verification</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400">Buyer RFQs Received</div>
-              <div className="text-2xl font-black text-white">{summaryData.stats.enquiries_received}</div>
+              <div className="font-mono text-2xl font-black text-white">
+                <AnimatedCounter value={summaryData.stats.enquiries_received || 0} />
+              </div>
               <div className="text-[10px] text-slate-500">Direct Inquiries</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400">Contact Unlocks</div>
-              <div className="text-2xl font-black text-amber-400">{summaryData.stats.contact_unlocks_count}</div>
-              <div className="text-[10px] text-slate-500">Verified buyers unlocked direct mobile</div>
+              <div className="font-mono text-2xl font-black text-amber-400">
+                <AnimatedCounter value={summaryData.stats.contact_unlocks_count || 0} />
+              </div>
+              <div className="text-[10px] text-slate-500">Verified Buyer Unlocks</div>
             </div>
           </div>
 
-          {/* Broker Machinery Inventory */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <h2 className="text-lg font-bold text-white">My Machinery Portfolio</h2>
+          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+              <h2 className="font-display text-lg font-bold text-white">My Machinery Portfolio</h2>
               <button
                 onClick={() => onNavigate('sell')}
                 className="text-xs font-bold text-amber-400 hover:underline flex items-center gap-1"
@@ -688,7 +679,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
               {(summaryData.machines || []).map((m: any) => (
                 <div
                   key={m.id}
-                  className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-4"
+                  className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3">
                     <img
@@ -698,24 +689,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                     />
                     <div>
                       <div className="font-bold text-white text-sm line-clamp-1">{m.title}</div>
-                      <div className="text-xs text-slate-400">
-                        {m.category} • ₹{m.price.toLocaleString('en-IN')} • Unlock Fee: ₹{m.contact_unlock_fee || 99}
+                      <div className="text-xs font-mono text-slate-400">
+                        {m.category} • ₹{m.price.toLocaleString('en-IN')} • Unlock: ₹{m.contact_unlock_fee || 99}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
-                      m.status === 'approved'
-                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                        : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-                    }`}>
+                    <span
+                      className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
+                        m.status === 'approved'
+                          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                          : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                      }`}
+                    >
                       {m.status.toUpperCase()}
                     </span>
                     <button
                       onClick={() => onNavigate('machine-detail', m.id)}
                       className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
-                      title="View machine listing"
                     >
                       <ArrowUpRight className="w-4 h-4" />
                     </button>
@@ -725,9 +717,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             </div>
           </div>
 
-          {/* Enquiries Received */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-            <h2 className="text-lg font-bold text-white border-b border-slate-800 pb-4">
+          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <h2 className="font-display text-lg font-bold text-white border-b border-slate-800/80 pb-4">
               Received Commercial RFQs ({receivedEnquiries.length})
             </h2>
 
@@ -736,7 +727,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             ) : (
               <div className="space-y-3">
                 {receivedEnquiries.map((eq) => (
-                  <div key={eq.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                  <div key={eq.id} className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-bold text-white">{eq.name}</div>
                       <span className="text-[10px] text-amber-400 uppercase font-bold px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30">
@@ -744,14 +735,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                       </span>
                     </div>
                     <div className="text-xs text-slate-400">
-                      Machinery: <strong className="text-white">{eq.machine_title}</strong> (Quantity: {eq.quantity})
+                      Machinery: <strong className="text-white">{eq.machine_title}</strong> (Qty: {eq.quantity})
                     </div>
-                    <p className="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+                    <p className="text-xs text-slate-300 bg-slate-900/70 p-3 rounded-xl border border-slate-800/80">
                       "{eq.message}"
                     </p>
                     <div className="flex items-center gap-4 text-xs text-slate-400 pt-1">
-                      <span>Email: <a href={`mailto:${eq.email}`} className="text-amber-400 underline">{eq.email}</a></span>
-                      {eq.phone && <span>Phone: <a href={`tel:${eq.phone}`} className="text-amber-400 underline">{eq.phone}</a></span>}
+                      <span>
+                        Email: <a href={`mailto:${eq.email}`} className="text-amber-400 underline">{eq.email}</a>
+                      </span>
+                      {eq.phone && (
+                        <span>
+                          Phone: <a href={`tel:${eq.phone}`} className="text-amber-400 underline">{eq.phone}</a>
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -761,67 +758,66 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
         </div>
       )}
 
-      {/* ====================================================================== */}
-      {/* 3. BUYER DASHBOARD VIEW                                                */}
-      {/* ====================================================================== */}
+      {/* 3. BUYER DASHBOARD */}
       {role === 'buyer' && summaryData?.stats && (
         <div className="space-y-8">
-          {/* Buyer KPI Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400">Saved in Wishlist</div>
-              <div className="text-2xl font-black text-white">{summaryData.stats.saved_machines_count}</div>
+              <div className="font-mono text-2xl font-black text-white">
+                <AnimatedCounter value={summaryData.stats.saved_machines_count || 0} />
+              </div>
               <button onClick={() => onNavigate('wishlist')} className="text-[10px] text-amber-400 underline">
                 Open Saved Machines
               </button>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <div className="text-xs text-slate-400">Unlocked Broker Contacts</div>
-              <div className="text-2xl font-black text-emerald-400">{summaryData.stats.unlocked_contacts_count}</div>
-              <div className="text-[10px] text-slate-500">Direct Mobile & WhatsApp Access</div>
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
+              <div className="text-xs text-slate-400">Unlocked Contacts</div>
+              <div className="font-mono text-2xl font-black text-emerald-400">
+                <AnimatedCounter value={summaryData.stats.unlocked_contacts_count || 0} />
+              </div>
+              <div className="text-[10px] text-slate-500">Direct Mobile & WhatsApp</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400">Enquiries Dispatched</div>
-              <div className="text-2xl font-black text-white">{summaryData.stats.enquiries_sent_count}</div>
+              <div className="font-mono text-2xl font-black text-white">
+                <AnimatedCounter value={summaryData.stats.enquiries_sent_count || 0} />
+              </div>
               <div className="text-[10px] text-slate-500">Commercial RFQs</div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="p-5 rounded-2xl glass-panel space-y-1">
               <div className="text-xs text-slate-400">Total Spent on Unlocks</div>
-              <div className="text-2xl font-black text-amber-400">
-                ₹{summaryData.stats.total_spent_on_unlocks?.toFixed(0) || '0'}
+              <div className="font-mono text-2xl font-black text-amber-400">
+                <AnimatedCounter value={Math.round(summaryData.stats.total_spent_on_unlocks || 0)} prefix="₹" />
               </div>
               <div className="text-[10px] text-slate-500">Authorized Contact Fees</div>
             </div>
           </div>
 
-          {/* UNLOCKED BROKER CONTACTS LIST (CRITICAL BUYER ASSET) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
               <div className="flex items-center gap-2">
                 <Unlock className="w-5 h-5 text-emerald-400" />
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="font-display text-lg font-bold text-white">
                   Unlocked Broker Contacts ({summaryData.unlocked_contacts?.length || 0})
                 </h2>
               </div>
               <span className="text-xs text-emerald-400 font-bold">Direct Dial & WhatsApp Ready</span>
             </div>
 
-            {(!summaryData.unlocked_contacts || summaryData.unlocked_contacts.length === 0) ? (
+            {!summaryData.unlocked_contacts || summaryData.unlocked_contacts.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-xs space-y-2">
                 <Lock className="w-8 h-8 text-amber-400 mx-auto opacity-70" />
                 <p>You haven't unlocked any broker contacts yet.</p>
-                <p>When you unlock a machinery listing, direct broker mobile numbers and WhatsApp links will appear here permanently.</p>
+                <p>When you unlock a machinery listing, direct broker numbers and WhatsApp links appear here permanently.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {summaryData.unlocked_contacts.map((u: any) => (
-                  <div
-                    key={u.unlock_id}
-                    className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3"
-                  >
+                  <div key={u.unlock_id} className="p-5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-sm font-bold text-white">{u.broker_name}</div>
@@ -836,7 +832,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
                       Machine: {u.machine_title} (₹{u.price?.toLocaleString('en-IN')})
                     </div>
 
-                    {/* Direct Contact Buttons */}
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       {u.broker_phone && (
                         <a
@@ -891,9 +886,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             )}
           </div>
 
-          {/* Enquiries Sent */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-            <h2 className="text-lg font-bold text-white border-b border-slate-800 pb-4">
+          <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <h2 className="font-display text-lg font-bold text-white border-b border-slate-800/80 pb-4">
               My Sent RFQ Enquiries ({sentEnquiries.length})
             </h2>
 
@@ -902,10 +896,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, initia
             ) : (
               <div className="space-y-3">
                 {sentEnquiries.map((eq) => (
-                  <div key={eq.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                  <div key={eq.id} className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <strong className="text-white">{eq.machine_title}</strong>
-                      <span className="text-emerald-400 font-bold uppercase">{eq.status}</span>
+                      <span className="text-emerald-400 font-mono font-bold uppercase">{eq.status}</span>
                     </div>
                     <p className="text-xs text-slate-300">"{eq.message}"</p>
                   </div>
