@@ -337,6 +337,30 @@ export const api = {
     return handleResponse<{ success: boolean; status: string }>(res);
   },
 
+  async submitContactInquiry(data: {
+    name: string;
+    email: string;
+    phone?: string;
+    company?: string;
+    subject: string;
+    industry?: string;
+    message: string;
+  }) {
+    const res = await fetch(`${API_BASE}/enquiries/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return handleResponse<{
+      id: number;
+      name: string;
+      email: string;
+      subject: string;
+      status: string;
+      created_at: string;
+    }>(res);
+  },
+
   // Wishlist
   async getWishlist() {
     const res = await fetch(`${API_BASE}/wishlist`, {

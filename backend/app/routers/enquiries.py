@@ -3,9 +3,11 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.deps import get_current_user
-from app.models.models import User, Machine, Enquiry
-from app.schemas.schemas import EnquiryCreate, EnquiryResponse
+from app.core.deps import get_current_user, require_admin
+from app.models.models import User, Machine, Enquiry, ContactInquiry
+from app.schemas.schemas import (
+    EnquiryCreate, EnquiryResponse, ContactInquiryCreate, ContactInquiryResponse
+)
 
 router = APIRouter(prefix="/enquiries", tags=["Commercial RFQs & Enquiries"])
 
@@ -154,3 +156,34 @@ def update_enquiry_status(
     enquiry.status = status
     db.commit()
     return {"success": True, "status": enquiry.status}
+
+
+@router.post("/contact", response_model=ContactInquiryResponse)
+def submit_contact_inquiry(
+    inquiry_in: ContactInquiryCreate,
+    db: Session = Depends(get_db)
+):
+    """Public corporate contact & procurement consultation form submission."""
+    inquiry = ContactInquiry(
+        name=inquiry_in.name.strip(),
+        email=inquiry_in.email.lower().strip(),
+        phone=inquiry_in.phone.strip() if inquiry_in.phone else None,
+        company=inquiry_in.company.strip() if inquiry_in.company else None,
+        subject=inquiry_in.subject.strip(),
+        industry=inquiry_in.industry.strip() if inquiry_in.industry else None,
+        message=inquiry_in.message.strip(),
+        status="new"
+    )
+    db.add(inquiry)
+    db.commit()
+    db.refresh(inquiry)
+    return inquiry
+
+
+@router.get("/contact", response_model=List[ContactInquiryResponse])
+def list_contact_inquiries(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    """Admin-only view of submitted corporate contact inquiries."""
+    return db.query(ContactInquiry).order_by(ContactInquiry.created_at.desc()).all()

@@ -339,6 +339,32 @@ class EnquiryResponse(BaseModel):
         from_attributes = True
 
 
+class ContactInquiryCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: EmailStr
+    phone: Optional[str] = Field(None, max_length=50)
+    company: Optional[str] = Field(None, max_length=150)
+    subject: str = Field(..., min_length=3, max_length=200)
+    industry: Optional[str] = Field(None, max_length=100)
+    message: str = Field(..., min_length=10, max_length=4000)
+
+
+class ContactInquiryResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    phone: Optional[str] = None
+    company: Optional[str] = None
+    subject: str
+    industry: Optional[str] = None
+    message: str
+    status: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
 # ----------------- Wishlist Schemas -----------------
 class WishlistToggleRequest(BaseModel):
     machine_id: int

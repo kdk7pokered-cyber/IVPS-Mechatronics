@@ -3,7 +3,7 @@ import {
   Search, ShieldCheck, Cog, Wrench,
   Cpu, Disc, Layers, Anchor, Activity, Flame, Truck, Wheat, Wind,
   Zap, Box, Settings, Sparkles, ChevronRight, Lock, Unlock, ArrowRight,
-  Radio, Gauge, Phone, MessageCircle
+  Radio, Gauge, Phone, MessageCircle, Factory, Building2
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { api } from '../services/api';
@@ -23,18 +23,6 @@ import {
 interface LandingPageProps {
   onNavigate: (view: string, id?: number, filterState?: any) => void;
 }
-
-const MARQUEE_ITEMS = [
-  'CNC Machining Centers',
-  '5-Axis Milling Systems',
-  'Hydraulic Deep Drawing Presses',
-  'Crawler Excavators',
-  'VSD Screw Compressors',
-  'Silent Diesel Generators',
-  'Robotic Welding Cells',
-  'Fiber Laser Cutters',
-  'Encrypted Broker Contact Escrow'
-];
 
 const WORKFLOW_STEPS = [
   {
@@ -77,9 +65,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const [selectedCat, setSelectedCat] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Interactable Hero Telemetry Lab state
   const [activeSpotlightIdx, setActiveSpotlightIdx] = useState(0);
-  // Interactable Workflow Simulator state
   const [activeStepIdx, setActiveStepIdx] = useState(2);
   const [demoUnlocked, setDemoUnlocked] = useState(false);
 
@@ -108,7 +94,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    onNavigate('new-machines', undefined, {
+    onNavigate('products', undefined, {
       q: searchQuery,
       listing_type: selectedType || undefined,
       category: selectedCat || undefined
@@ -120,7 +106,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const activeMachine = heroShowcaseMachines[activeSpotlightIdx] || null;
 
   const getCategoryIcon = (iconName: string) => {
-    const cls = 'w-6 h-6 text-amber-400 group-hover:scale-110 transition-transform duration-300';
+    const cls = 'w-5 h-5 text-amber-400 group-hover:scale-110 transition-transform duration-300';
     switch (iconName) {
       case 'Cpu': return <Cpu className={cls} />;
       case 'Disc': return <Disc className={cls} />;
@@ -140,80 +126,77 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
   return (
     <div className="space-y-24 pb-12">
-      {/* 1. HERO SECTION WITH INTERACTABLE TELEMETRY CONSOLE */}
+      {/* 1. HERO SECTION */}
       <section className="relative pt-10 pb-20 lg:pt-14 lg:pb-24 overflow-hidden industrial-gradient-hero border-b border-slate-800/80">
         <BlueprintBackdrop />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-amber-500/[0.045] to-transparent scan-beam" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-            {/* Left Copy & Actions */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: EASE_INDUSTRIAL }}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-amber-500/35 text-amber-300 text-xs font-bold tracking-wide uppercase shadow-lg shadow-amber-500/10"
+                transition={{ duration: 0.4, ease: EASE_INDUSTRIAL }}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-amber-500/35 text-amber-300 text-xs font-bold tracking-wide uppercase"
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>India's Premier Heavy Machinery B2B Exchange</span>
+                <span>IVPS Mechatronics • Bhosari MIDC, Pune</span>
               </motion.div>
 
               <motion.h1
-                initial={{ opacity: 0, y: 18 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.08, ease: EASE_INDUSTRIAL }}
+                transition={{ duration: 0.5, delay: 0.08, ease: EASE_INDUSTRIAL }}
                 className="font-display text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.06]"
               >
                 Find the Right Machine.{' '}
-                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-500 to-cyan-300">
+                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-500 to-amber-200">
                   Build the Future.
                 </span>
               </motion.h1>
 
               <motion.p
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.16, ease: EASE_INDUSTRIAL }}
+                transition={{ duration: 0.5, delay: 0.16, ease: EASE_INDUSTRIAL }}
                 className="text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0"
               >
-                Discover, compare, and connect directly with certified machinery brokers, OEM dealers, and heavy equipment specialists on{' '}
-                <strong className="text-white">IVPS Mechatronics</strong>.
+                India’s B2B industrial machinery marketplace connecting manufacturing plants with verified OEM dealers, certified brokers, and standardized technical dossiers.
               </motion.p>
 
               <motion.div
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.24, ease: EASE_INDUSTRIAL }}
+                transition={{ duration: 0.5, delay: 0.22, ease: EASE_INDUSTRIAL }}
                 className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1"
               >
                 <MagneticButton
-                  onClick={() => onNavigate('new-machines')}
-                  className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-amber-500/25 transition flex items-center gap-2"
+                  onClick={() => onNavigate('products')}
+                  className="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-amber-500/20 transition flex items-center gap-2"
                 >
-                  <span>Browse New Machines</span>
+                  <span>Explore Products</span>
                   <ArrowRight className="w-4 h-4" />
                 </MagneticButton>
                 <MagneticButton
-                  onClick={() => onNavigate('used-machines')}
-                  className="px-6 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-white font-bold text-xs sm:text-sm shadow-lg transition"
+                  onClick={() => onNavigate('services')}
+                  className="px-6 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-white font-bold text-xs sm:text-sm transition"
                 >
-                  Browse Second-Hand
+                  Our Services
                 </MagneticButton>
                 <MagneticButton
-                  onClick={() => onNavigate('sell')}
+                  onClick={() => onNavigate('contact')}
                   className="px-5 py-3.5 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-amber-500/40 text-amber-400 font-bold text-xs sm:text-sm transition"
                 >
-                  Sell Your Machine
+                  Contact Us
                 </MagneticButton>
               </motion.div>
             </div>
 
-            {/* Right Interactive Live Machinery Inspector Console */}
+            {/* Right Interactive Live Machinery Inspector */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.18, ease: EASE_INDUSTRIAL }}
+              transition={{ duration: 0.55, delay: 0.16, ease: EASE_INDUSTRIAL }}
               className="lg:col-span-5"
             >
               <SpotlightTiltCard tiltMax={3} className="titanium-panel rounded-3xl p-5 sm:p-6 overflow-hidden">
@@ -229,7 +212,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   </span>
                 </div>
 
-                {/* Clickable Unit Switcher Tabs */}
                 {heroShowcaseMachines.length > 0 && (
                   <div className="flex items-center gap-1.5 py-3 overflow-x-auto relative z-20">
                     {heroShowcaseMachines.map((m, idx) => {
@@ -257,7 +239,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   </div>
                 )}
 
-                {/* Animated Active Machine Preview */}
                 <div className="relative z-20">
                   <AnimatePresence mode="wait">
                     {activeMachine ? (
@@ -276,7 +257,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
-                          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                          <div className="absolute top-2.5 left-2.5">
                             <span className="px-2 py-0.5 rounded bg-slate-950/85 border border-white/10 font-mono text-[10px] text-amber-300 font-bold">
                               {activeMachine.category}
                             </span>
@@ -294,7 +275,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                           </div>
                         </div>
 
-                        {/* Animated Telemetry Bars */}
                         <div className="grid grid-cols-2 gap-2.5">
                           <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 space-y-1.5">
                             <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
@@ -313,7 +293,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                                       : '78%'
                                 }}
                                 transition={{ duration: 0.6, ease: EASE_INDUSTRIAL }}
-                                className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full"
+                                className="h-full bg-emerald-400 rounded-full"
                               />
                             </div>
                           </div>
@@ -328,7 +308,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                                 initial={{ width: 0 }}
                                 animate={{ width: '85%' }}
                                 transition={{ duration: 0.6, ease: EASE_INDUSTRIAL }}
-                                className="h-full bg-gradient-to-r from-amber-500 to-amber-300 rounded-full"
+                                className="h-full bg-amber-400 rounded-full"
                               />
                             </div>
                           </div>
@@ -354,11 +334,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </motion.div>
           </div>
 
-          {/* Floating Search Dock */}
+          {/* Search Dock */}
           <motion.div
-            initial={{ opacity: 0, y: 22 }}
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3, ease: EASE_INDUSTRIAL }}
+            transition={{ duration: 0.55, delay: 0.28, ease: EASE_INDUSTRIAL }}
             className="mt-12 titanium-panel p-4 sm:p-6 rounded-3xl"
           >
             <form onSubmit={handleHeroSearch} className="space-y-4">
@@ -375,7 +355,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 </div>
                 <MagneticButton
                   type="submit"
-                  className="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm rounded-2xl shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2"
+                  className="px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm rounded-2xl shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2"
                 >
                   <Search className="w-4 h-4" />
                   <span>Search Equipment</span>
@@ -408,7 +388,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
                 <button
                   type="button"
-                  onClick={() => onNavigate('new-machines', undefined, { min_year: 2020 })}
+                  onClick={() => onNavigate('products', undefined, { min_year: 2020 })}
                   className="bg-slate-950/90 border border-slate-800 hover:border-amber-500/40 rounded-xl px-3 py-2.5 text-slate-300 hover:text-amber-300 text-left transition font-medium"
                 >
                   Year: 2020 & Newer →
@@ -416,7 +396,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
                 <button
                   type="button"
-                  onClick={() => onNavigate('new-machines', undefined, { location: 'Pune' })}
+                  onClick={() => onNavigate('products', undefined, { location: 'Pune' })}
                   className="bg-slate-950/90 border border-slate-800 hover:border-amber-500/40 rounded-xl px-3 py-2.5 text-slate-300 hover:text-amber-300 text-left transition font-medium"
                 >
                   Hub: Pune & Maharashtra →
@@ -427,19 +407,56 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* MARKET PULSE MARQUEE */}
-      <div className="!mt-0 border-b border-slate-800/80 bg-[#080d17] py-3.5 overflow-hidden select-none">
-        <div className="animate-marquee flex items-center gap-8">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-            <div key={idx} className="flex items-center gap-3 text-xs font-mono text-slate-400 whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-              <span className="hover:text-amber-300 transition-colors">{item}</span>
+      {/* 2. COMPANY INTRODUCTION & SERVICES OVERVIEW */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Reveal>
+          <div className="titanium-panel rounded-3xl p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-amber-400 uppercase tracking-widest">
+                <Building2 className="w-4 h-4" />
+                <span>About IVPS Mechatronics</span>
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-white leading-tight">
+                Precision Industrial Sourcing & Protected Broker Commerce
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Headquartered in Bhosari MIDC, Pune, IVPS Mechatronics streamlines heavy machinery procurement across India—combining standardized engineering specifications, verified dealer portfolios, and encrypted broker contact protection.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <button
+                  onClick={() => onNavigate('about')}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition"
+                >
+                  About Company →
+                </button>
+                <button
+                  onClick={() => onNavigate('industries')}
+                  className="px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 text-slate-200 text-xs font-bold transition flex items-center gap-1.5"
+                >
+                  <Factory className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Industries We Serve</span>
+                </button>
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* 2. CATEGORIES GRID */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              {[
+                { label: 'Industrial Categories', val: '14' },
+                { label: 'Contact Escrow', val: '₹99+' },
+                { label: 'Verified Roles', val: '3-Tier' },
+                { label: 'Currency Standard', val: '₹ INR' }
+              ].map((kpi) => (
+                <div key={kpi.label} className="p-4 rounded-2xl bg-slate-950/85 border border-slate-800/80">
+                  <div className="font-mono text-xl font-black text-amber-400">{kpi.val}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">{kpi.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 3. CATEGORIES GRID */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-8">
@@ -452,10 +469,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </h2>
             </div>
             <button
-              onClick={() => onNavigate('new-machines')}
+              onClick={() => onNavigate('products')}
               className="mt-4 md:mt-0 text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 group"
             >
-              <span>View All Machinery</span>
+              <span>View All Products</span>
               <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
@@ -475,17 +492,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             {categories.map((cat) => (
               <StaggerItem key={cat.name}>
                 <SpotlightTiltCard
-                  tiltMax={7}
-                  onClick={() => onNavigate('new-machines', undefined, { category: cat.name })}
+                  tiltMax={6}
+                  onClick={() => onNavigate('products', undefined, { category: cat.name })}
                   className="industrial-card rounded-2xl p-4 cursor-pointer flex flex-col items-center text-center justify-between h-full"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 group-hover:border-amber-500/50 flex items-center justify-center mb-3 transition relative z-20">
+                  <div className="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 group-hover:border-amber-500/50 flex items-center justify-center mb-3 transition relative z-20">
                     {getCategoryIcon(cat.icon)}
                   </div>
                   <h3 className="text-xs font-bold text-slate-200 group-hover:text-amber-300 transition leading-tight line-clamp-2 relative z-20">
                     {cat.name}
                   </h3>
-                  <div className="mt-2.5 text-[10px] font-mono font-semibold text-slate-400 px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 group-hover:border-amber-500/30 relative z-20">
+                  <div className="mt-2.5 text-[10px] font-mono font-semibold text-slate-400 px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 relative z-20">
                     {cat.count} Units
                   </div>
                 </SpotlightTiltCard>
@@ -495,7 +512,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         )}
       </section>
 
-      {/* 3. FEATURED NEW MACHINES */}
+      {/* 4. FEATURED NEW MACHINES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="flex items-center justify-between mb-8">
@@ -535,7 +552,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         )}
       </section>
 
-      {/* 4. FEATURED SECOND-HAND MACHINES */}
+      {/* 5. FEATURED SECOND-HAND MACHINES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="flex items-center justify-between mb-8">
@@ -575,9 +592,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         )}
       </section>
 
-      {/* 5. INTERACTABLE 4-STEP WORKFLOW SIMULATOR */}
+      {/* 6. INTERACTIVE 4-STEP WORKFLOW SIMULATOR */}
       <section className="relative bg-[#080d18] border-y border-slate-800/80 py-20 overflow-hidden">
-        <div className="absolute inset-0 blueprint-grid opacity-45 pointer-events-none" />
+        <div className="absolute inset-0 blueprint-grid opacity-40 pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10">
           <Reveal>
             <div className="text-center max-w-2xl mx-auto">
@@ -588,7 +605,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 How IVPS Mechatronics Works
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-2">
-                Click any step below to explore how verified broker contact protection works.
+                Select any step below to see how encrypted contact protection works.
               </p>
             </div>
           </Reveal>
@@ -597,11 +614,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             {WORKFLOW_STEPS.map((step, idx) => {
               const active = idx === activeStepIdx;
               return (
-                <motion.button
+                <button
                   key={step.num}
                   type="button"
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.98 }}
                   onClick={() => setActiveStepIdx(idx)}
                   className={`relative text-left p-6 rounded-2xl border transition ${
                     active
@@ -612,7 +627,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   {active && (
                     <motion.span
                       layoutId="activeWorkflowStep"
-                      className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-gradient-to-r from-amber-400 to-cyan-400"
+                      className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-amber-400"
                     />
                   )}
                   <div
@@ -626,12 +641,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   </div>
                   <h3 className="font-display font-bold text-white text-base">{step.title}</h3>
                   <p className="text-xs text-slate-400 leading-relaxed mt-1.5">{step.desc}</p>
-                </motion.button>
+                </button>
               );
             })}
           </div>
 
-          {/* Interactive Live Preview Console */}
           <div className="titanium-panel rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-2">
               <div className="text-[11px] font-mono text-amber-400 uppercase font-bold">
@@ -645,7 +659,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </p>
             </div>
 
-            {/* Interactive Lock / Unlock Preview Card */}
             <div className="lg:col-span-5 bg-slate-950/90 border border-slate-800 rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono font-bold text-slate-400 uppercase">
@@ -675,7 +688,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     className="space-y-2.5 pt-1"
                   >
                     <div className="text-xs text-slate-300">
-                      Broker: <strong className="text-white">Precision Machine Tools</strong>
+                      Broker: <strong className="text-white">Precision Machine Tools Pvt. Ltd.</strong>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs text-slate-500 flex items-center justify-between">
                       <span>+91 ••••• ••552</span>
@@ -697,9 +710,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     exit={{ opacity: 0 }}
                     className="space-y-2.5 pt-1"
                   >
-                    <div className="text-xs text-emerald-400 font-bold">
-                      ✓ Verified Broker Unlocked
-                    </div>
+                    <div className="text-xs text-emerald-400 font-bold">✓ Verified Broker Unlocked</div>
                     <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 font-mono text-xs text-white">
                       +91 98201 44552 • Bhosari MIDC, Pune
                     </div>
@@ -719,12 +730,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* 6. TRUST FEATURES & RECENTLY LISTED */}
+      {/* 7. WHY CHOOSE US + RECENT PORTFOLIO */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <Reveal direction="right" className="space-y-6">
             <div className="text-amber-400 font-mono font-bold text-xs uppercase tracking-widest">
-              // Industrial Grade Security & Trust
+              // Why Choose IVPS Mechatronics
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-black text-white leading-tight">
               Engineered Exclusively for Heavy Machinery Commerce
@@ -751,11 +762,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   desc: 'Dynamic engineering parameters: spindle speeds, hydraulic tonnages, axis travels, and motor ratings.'
                 }
               ].map((feat) => (
-                <motion.div
-                  key={feat.title}
-                  whileHover={{ x: 4 }}
-                  className="flex items-start gap-3.5 p-3 rounded-2xl hover:bg-white/[0.025] transition"
-                >
+                <div key={feat.title} className="flex items-start gap-3.5 p-3 rounded-2xl hover:bg-white/[0.025] transition">
                   <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mt-0.5 shrink-0">
                     {feat.icon}
                   </div>
@@ -763,28 +770,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     <h4 className="font-display text-sm font-bold text-white">{feat.title}</h4>
                     <p className="text-xs text-slate-400 mt-0.5">{feat.desc}</p>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
           </Reveal>
 
           <Reveal direction="left">
             <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-5 relative overflow-hidden">
-              <div className="absolute -right-12 -bottom-12 w-52 h-52 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
-                <h3 className="font-display text-lg font-bold text-white">
-                  Recently Listed Machinery
-                </h3>
-                <span className="text-[10px] font-mono text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                  LIVE CATALOG
-                </span>
+                <h3 className="font-display text-lg font-bold text-white">Project & Equipment Portfolio</h3>
+                <button
+                  onClick={() => onNavigate('projects')}
+                  className="text-[11px] font-mono text-amber-400 hover:underline"
+                >
+                  View Portfolio →
+                </button>
               </div>
 
               <div className="space-y-3.5">
                 {recentMachines.slice(0, 3).map((rm) => (
-                  <motion.div
+                  <div
                     key={rm.id}
-                    whileHover={{ x: 5 }}
                     onClick={() => onNavigate('machine-detail', rm.id)}
                     className="flex items-center gap-4 p-3 rounded-2xl bg-slate-950/75 hover:bg-slate-950 border border-slate-800/80 hover:border-amber-500/40 cursor-pointer transition group"
                   >
@@ -805,7 +811,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 transition shrink-0" />
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </div>
@@ -813,33 +819,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* 7. BOTTOM BROKER CTA BANNER */}
+      {/* 8. BOTTOM ENQUIRY & BROKER CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="relative rounded-3xl bg-gradient-to-r from-[#0e1525] via-[#101829] to-amber-950/40 border border-amber-500/30 p-8 sm:p-12 overflow-hidden shadow-2xl">
-            <div className="absolute inset-0 blueprint-grid opacity-40 pointer-events-none" />
-            <div className="absolute right-8 top-1/2 -translate-y-1/2 hidden md:flex items-center justify-center opacity-20 pointer-events-none">
-              <Cog className="w-56 h-56 text-amber-400 gear-spin" />
-            </div>
-
-            <div className="relative z-10 max-w-2xl space-y-4">
-              <span className="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider border border-amber-500/30">
-                For Certified Machinery Brokers
-              </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-black text-white leading-tight">
-                Ready to List & Monetize Industrial Machinery?
-              </h2>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Publish equipment on IVPS Mechatronics today. Connect with enterprise procurement teams, tier-1 machine shops, and manufacturing plants across India.
-              </p>
-              <div className="pt-2">
+          <div className="relative rounded-3xl bg-gradient-to-r from-[#0e1525] via-[#101829] to-amber-950/35 border border-amber-500/30 p-8 sm:p-12 overflow-hidden shadow-2xl">
+            <div className="absolute inset-0 blueprint-grid opacity-35 pointer-events-none" />
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="max-w-2xl space-y-3">
+                <span className="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider border border-amber-500/30">
+                  Direct Industrial Support
+                </span>
+                <h2 className="font-display text-3xl sm:text-4xl font-black text-white leading-tight">
+                  Ready to Procure or List Industrial Machinery?
+                </h2>
+                <p className="text-slate-300 text-sm leading-relaxed">
+                  Publish verified machinery on IVPS Mechatronics or reach our Pune corporate desk for multi-machine sourcing requirements.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 shrink-0">
                 <MagneticButton
                   onClick={() => onNavigate('sell')}
-                  className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/30 transition inline-flex items-center gap-2"
+                  className="px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/25 transition inline-flex items-center gap-2"
                 >
-                  <span>List a Machine Now</span>
+                  <span>List a Machine</span>
                   <ArrowRight className="w-4 h-4" />
                 </MagneticButton>
+                <button
+                  onClick={() => onNavigate('contact')}
+                  className="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm transition"
+                >
+                  Contact Us
+                </button>
               </div>
             </div>
           </div>

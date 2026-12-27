@@ -172,3 +172,18 @@ class SystemSetting(Base):
     value = Column(Text, nullable=False)
     description = Column(String(255), nullable=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ContactInquiry(Base):
+    __tablename__ = "contact_inquiries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), nullable=False)
+    email = Column(String(150), nullable=False)
+    phone = Column(String(50), nullable=True)
+    company = Column(String(150), nullable=True)
+    subject = Column(String(200), nullable=False)
+    industry = Column(String(100), nullable=True)
+    message = Column(Text, nullable=False)
+    status = Column(String(30), default="new")
+    created_at = Column(DateTime, default=datetime.utcnow)

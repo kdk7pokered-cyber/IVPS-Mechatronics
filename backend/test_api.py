@@ -1,7 +1,10 @@
+import atexit
 from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
+_client_ctx = TestClient(app)
+client = _client_ctx.__enter__()
+atexit.register(lambda: _client_ctx.__exit__(None, None, None))
 
 print("Starting IVPS Mechatronics Verification Suite...")
 
@@ -266,4 +269,21 @@ r_relogin = client.post('/api/auth/login', json={
 assert r_relogin.status_code == 200
 print("Test 18 Passed: Authenticated password change & re-login verified.")
 
-print("\nALL 18 VERIFICATION TESTS COMPLETED WITH 100% SUCCESS!")
+# 19. Public Corporate Contact Inquiry & Admin Retrieval
+r_contact = client.post('/api/enquiries/contact', json={
+    "name": "Suresh Deshmukh",
+    "email": "suresh@deshmukhengg.in",
+    "phone": "+919823011224",
+    "company": "Deshmukh Precision Engineering",
+    "subject": "5-Axis CNC Procurement Consultation",
+    "industry": "Automotive & Precision Manufacturing",
+    "message": "Looking to procure two 5-axis machining centers for our Chakan MIDC plant."
+})
+assert r_contact.status_code == 200, f"Contact inquiry failed: {r_contact.text}"
+assert r_contact.json()["status"] == "new"
+r_contact_list = client.get('/api/enquiries/contact', headers=admin_headers)
+assert r_contact_list.status_code == 200
+assert any(item["email"] == "suresh@deshmukhengg.in" for item in r_contact_list.json())
+print("Test 19 Passed: Corporate contact inquiry persisted & visible to Admin.")
+
+print("\nALL 19 VERIFICATION TESTS COMPLETED WITH 100% SUCCESS!")
