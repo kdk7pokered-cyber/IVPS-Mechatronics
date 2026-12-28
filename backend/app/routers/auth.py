@@ -43,6 +43,8 @@ def _is_trusted_redirect_uri(candidate: str) -> bool:
     if parsed.scheme == "https" and (
         hostname == "ivps-mechatronics.vercel.app"
         or hostname.endswith(".vercel.app")
+        or hostname == "ivps-mechatronics.go.altare.global"
+        or hostname.endswith(".go.altare.global")
         or hostname == (urllib.parse.urlparse(settings.FRONTEND_URL).hostname or "").lower()
     ):
         return True
