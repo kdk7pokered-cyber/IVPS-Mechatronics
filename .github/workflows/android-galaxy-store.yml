@@ -60,6 +60,16 @@ jobs:
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
           echo "Set \`ASSETLINKS_SHA256=$SHA256\` in Altare Console Environment Variables to remove the browser bar." >> $GITHUB_STEP_SUMMARY
 
+      - name: Configure Bubblewrap SDK & JDK paths
+        run: |
+          mkdir -p ~/.bubblewrap
+          cat > ~/.bubblewrap/config.json << EOF
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          EOF
+
       - name: Initialize and build TWA APK & AAB
         working-directory: android-build
         run: |
@@ -100,12 +110,12 @@ jobs:
             "isChromeOSOnly": false,
             "isMetaQuest": false,
             "fullScopeUrl": "https://ivps-mechatronics.go.altare.global/",
-            "minSdkVersion": 21,
+            "minSdkVersion": 24,
             "orientation": "portrait-primary"
           }
           EOF
           sed -i "s|\${{ env.KEY_ALIAS }}|$KEY_ALIAS|g" twa-manifest.json
-          yes | bubblewrap update --manifest=twa-manifest.json || true
+          bubblewrap update --manifest=twa-manifest.json --skipPwaValidation
           bubblewrap build \
             --skipPwaValidation \
             --signingKeyPath="./ivps-release.keystore" \
