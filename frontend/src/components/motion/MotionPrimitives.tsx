@@ -8,23 +8,33 @@ import {
   useSpring,
   useTransform
 } from 'framer-motion';
-import { EASE_INDUSTRIAL, pageVariants } from './motionConfig';
+import {
+  EASE_INDUSTRIAL,
+  SPRING_MAGNETIC,
+  SPRING_MECHATRONIC,
+  pageVariants
+} from './motionConfig';
+import { IndustrialShaderCanvas } from './IndustrialShaderCanvas';
 
-export { EASE_INDUSTRIAL, pageVariants };
+export { EASE_INDUSTRIAL, SPRING_MECHATRONIC, SPRING_MAGNETIC, pageVariants };
 
 export const ScrollProgressLaser: React.FC = () => {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 240,
-    damping: 30,
+    stiffness: 280,
+    damping: 32,
     restDelta: 0.001
   });
 
   return (
-    <motion.div
-      style={{ scaleX }}
-      className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#1D4ED8] via-[#0EA5E9] to-[#38BDF8] origin-left z-50 pointer-events-none shadow-[0_0_10px_rgba(14,165,233,0.65)]"
-    />
+    <div className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none">
+      <motion.div
+        style={{ scaleX }}
+        className="relative h-full bg-gradient-to-r from-[#1D4ED8] via-[#0EA5E9] to-[#7DD3FC] origin-left shadow-[0_0_14px_rgba(56,189,248,0.85)]"
+      >
+        <span className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-[5px] rounded-full bg-[#E0F2FE] blur-[2px] opacity-90" />
+      </motion.div>
+    </div>
   );
 };
 
@@ -58,21 +68,21 @@ export const Reveal: React.FC<RevealProps> = ({
 }) => {
   const offset =
     direction === 'up'
-      ? { y: 24, x: 0 }
+      ? { y: 22, x: 0 }
       : direction === 'down'
-      ? { y: -24, x: 0 }
+      ? { y: -22, x: 0 }
       : direction === 'left'
-      ? { x: 28, y: 0 }
+      ? { x: 26, y: 0 }
       : direction === 'right'
-      ? { x: -28, y: 0 }
+      ? { x: -26, y: 0 }
       : { x: 0, y: 0 };
 
   return (
     <motion.div
-      initial={{ opacity: 0, ...offset }}
-      whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.5, delay, ease: EASE_INDUSTRIAL }}
+      initial={{ opacity: 0, filter: 'blur(4px)', ...offset }}
+      whileInView={{ opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.52, delay, ease: EASE_INDUSTRIAL }}
       className={className}
     >
       {children}
@@ -88,7 +98,7 @@ export const StaggerGrid: React.FC<{
   <motion.div
     initial="hidden"
     whileInView="visible"
-    viewport={{ once: true, amount: 0.06 }}
+    viewport={{ once: true, amount: 0.05 }}
     variants={{
       hidden: {},
       visible: {
@@ -109,12 +119,13 @@ export const StaggerItem: React.FC<{
 }> = ({ children, className = '' }) => (
   <motion.div
     variants={{
-      hidden: { opacity: 0, y: 20, scale: 0.97 },
+      hidden: { opacity: 0, y: 20, scale: 0.965, filter: 'blur(3px)' },
       visible: {
         opacity: 1,
         y: 0,
         scale: 1,
-        transition: { duration: 0.44, ease: EASE_INDUSTRIAL }
+        filter: 'blur(0px)',
+        transition: { duration: 0.46, ease: EASE_INDUSTRIAL }
       }
     }}
     className={className}
@@ -128,6 +139,7 @@ interface SpotlightTiltCardProps {
   className?: string;
   tiltMax?: number;
   spotlightColor?: string;
+  rimColor?: string;
   onClick?: () => void;
 }
 
@@ -135,25 +147,23 @@ export const SpotlightTiltCard: React.FC<SpotlightTiltCardProps> = ({
   children,
   className = '',
   tiltMax = 5,
-  spotlightColor = 'rgba(29, 78, 216, 0.08)',
+  spotlightColor = 'rgba(56, 189, 248, 0.12)',
+  rimColor = 'rgba(56, 189, 248, 0.55)',
   onClick
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0.5);
   const mouseY = useMotionValue(0.5);
-  const px = useMotionValue(-200);
-  const py = useMotionValue(-200);
+  const px = useMotionValue(-320);
+  const py = useMotionValue(-320);
 
-  const rotateX = useSpring(useTransform(mouseY, [0, 1], [tiltMax, -tiltMax]), {
-    stiffness: 260,
-    damping: 24
-  });
-  const rotateY = useSpring(useTransform(mouseX, [0, 1], [-tiltMax, tiltMax]), {
-    stiffness: 260,
-    damping: 24
-  });
+  const rotateX = useSpring(useTransform(mouseY, [0, 1], [tiltMax, -tiltMax]), SPRING_MECHATRONIC);
+  const rotateY = useSpring(useTransform(mouseX, [0, 1], [-tiltMax, tiltMax]), SPRING_MECHATRONIC);
+  const sheenAngle = useTransform(mouseX, [0, 1], [105, 138]);
 
-  const spotlightBg = useMotionTemplate`radial-gradient(320px circle at ${px}px ${py}px, ${spotlightColor}, transparent 75%)`;
+  const spotlightBg = useMotionTemplate`radial-gradient(360px circle at ${px}px ${py}px, ${spotlightColor}, transparent 72%)`;
+  const anisotropicSheen = useMotionTemplate`linear-gradient(${sheenAngle}deg, transparent 28%, rgba(255, 255, 255, 0.09) 48%, rgba(125, 211, 252, 0.08) 52%, transparent 72%)`;
+  const rimHighlight = useMotionTemplate`radial-gradient(240px circle at ${px}px ${py}px, ${rimColor}, transparent 70%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -169,8 +179,8 @@ export const SpotlightTiltCard: React.FC<SpotlightTiltCardProps> = ({
   const handleMouseLeave = () => {
     mouseX.set(0.5);
     mouseY.set(0.5);
-    px.set(-300);
-    py.set(-300);
+    px.set(-320);
+    py.set(-320);
   };
 
   return (
@@ -182,15 +192,33 @@ export const SpotlightTiltCard: React.FC<SpotlightTiltCardProps> = ({
       style={{
         rotateX,
         rotateY,
-        transformPerspective: 950
+        transformPerspective: 1100,
+        transformStyle: 'preserve-3d'
       }}
       whileHover={{ y: -5 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: 0.22, ease: EASE_INDUSTRIAL }}
       className={`relative group ${className}`}
     >
+      {/* Layer 1: Pointer-tracked radial specular spotlight */}
       <motion.div
         style={{ background: spotlightBg }}
         className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"
+      />
+      {/* Layer 2: Anisotropic brushed-metal diagonal sheen */}
+      <motion.div
+        style={{ background: anisotropicSheen }}
+        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"
+      />
+      {/* Layer 3: Chamfered 1px metallic rim-light reflection */}
+      <motion.div
+        style={{
+          background: rimHighlight,
+          padding: '1px',
+          WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+          WebkitMaskComposite: 'xor',
+          maskComposite: 'exclude'
+        }}
+        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"
       />
       {children}
     </motion.div>
@@ -215,8 +243,8 @@ export const MagneticButton: React.FC<MagneticButtonProps> = ({
   const ref = useRef<HTMLButtonElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const springX = useSpring(x, { stiffness: 320, damping: 20 });
-  const springY = useSpring(y, { stiffness: 320, damping: 20 });
+  const springX = useSpring(x, SPRING_MAGNETIC);
+  const springY = useSpring(y, SPRING_MAGNETIC);
 
   const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (disabled || !ref.current) return;
@@ -241,9 +269,13 @@ export const MagneticButton: React.FC<MagneticButtonProps> = ({
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       style={{ x: springX, y: springY }}
-      whileTap={{ scale: 0.96 }}
-      className={className}
+      whileTap={{ scale: 0.965 }}
+      className={`relative overflow-hidden group/btn ${className}`}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-20 -translate-x-full group-hover/btn:translate-x-[420%] transition-transform duration-700 ease-out"
+      />
       {children}
     </motion.button>
   );
@@ -294,24 +326,13 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   );
 };
 
-export const BlueprintBackdrop: React.FC<{ className?: string }> = ({ className = '' }) => (
+export const BlueprintBackdrop: React.FC<{ className?: string; intensity?: number }> = ({
+  className = '',
+  intensity = 1.0
+}) => (
   <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-    <div className="absolute inset-0 blueprint-grid opacity-65" />
-    <motion.div
-      animate={{
-        opacity: [0.18, 0.3, 0.18],
-        scale: [1, 1.05, 1]
-      }}
-      transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-      className="absolute -top-36 left-1/3 -translate-x-1/2 w-[740px] h-[340px] rounded-full bg-blue-600/15 blur-[120px]"
-    />
-    <motion.div
-      animate={{
-        opacity: [0.12, 0.22, 0.12],
-        x: [0, 30, 0]
-      }}
-      transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
-      className="absolute top-16 right-[8%] w-[360px] h-[260px] rounded-full bg-sky-400/12 blur-[110px]"
-    />
+    <IndustrialShaderCanvas intensity={intensity} />
+    <div className="absolute inset-0 blueprint-grid opacity-35 mix-blend-screen" />
+    <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/40 to-transparent" />
   </div>
 );
