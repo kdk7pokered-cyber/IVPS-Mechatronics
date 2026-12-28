@@ -30,7 +30,7 @@ def get_payment_config(db: Session = Depends(get_db)):
         "currency": "INR",
         "currency_symbol": "₹",
         "default_fee": get_platform_default_fee(db),
-        "supported_methods": ["upi", "card", "netbanking", "wallet"],
+        "supported_methods": ["google_pay", "upi", "card", "netbanking", "wallet"],
     }
 
 

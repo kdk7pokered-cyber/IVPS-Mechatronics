@@ -20,6 +20,29 @@ interface UnlockPaymentModalProps {
   onUnlocked: (contact: UnlockedBrokerContact) => void;
 }
 
+type CheckoutMethod = 'google_pay' | 'upi' | 'card' | 'netbanking';
+
+const GPayIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.26 21.36 7.33 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.97 0 12s.46 3.84 1.26 5.42l4.02-3.15z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+    />
+  </svg>
+);
+
 export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
   machineId,
   machineTitle,
@@ -40,7 +63,7 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
   const [customerName, setCustomerName] = useState(user?.name || '');
   const [customerEmail, setCustomerEmail] = useState(user?.email || '');
   const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
-  const [selectedMethod, setSelectedMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
+  const [selectedMethod, setSelectedMethod] = useState<CheckoutMethod>('google_pay');
 
   const [transactionId, setTransactionId] = useState<string>('');
   const [settlementStatus, setSettlementStatus] = useState<string>('captured');
@@ -80,7 +103,8 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
 
     setStep('processing');
     try {
-      const initRes = await api.initiateUnlock(machineId, selectedMethod, {
+      const apiMethod = selectedMethod === 'google_pay' ? 'upi' : selectedMethod;
+      const initRes = await api.initiateUnlock(machineId, apiMethod, {
         name: customerName.trim(),
         email: customerEmail.trim(),
         phone: customerPhone.trim()
@@ -98,7 +122,8 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
 
       setTransactionId(initRes.order_id);
 
-      const rzp = new RazorpayConstructor({
+      // Build Razorpay Checkout options prioritizing Google Pay / UPI when selected
+      const checkoutOptions: Record<string, any> = {
         key: initRes.key_id,
         amount: initRes.amount_paise,
         currency: initRes.currency || 'INR',
@@ -112,7 +137,8 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
         },
         notes: {
           machine_id: String(machineId),
-          payment_record_id: String(initRes.payment_id)
+          payment_record_id: String(initRes.payment_id),
+          preferred_app: selectedMethod === 'google_pay' ? 'google_pay' : selectedMethod
         },
         theme: {
           color: '#1D4ED8'
@@ -156,7 +182,43 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
             showToast(err.message || 'Payment verification error', 'error');
           }
         }
-      });
+      };
+
+      if (selectedMethod === 'google_pay') {
+        checkoutOptions.config = {
+          display: {
+            blocks: {
+              gpay_upi: {
+                name: 'Pay with Google Pay / UPI',
+                instruments: [
+                  {
+                    method: 'upi',
+                    flows: ['intent', 'qr', 'collect'],
+                    apps: ['google_pay']
+                  },
+                  {
+                    method: 'upi',
+                    flows: ['qr', 'collect', 'intent']
+                  }
+                ]
+              }
+            },
+            sequence: ['block.gpay_upi'],
+            preferences: {
+              show_default_blocks: true
+            }
+          }
+        };
+      } else if (selectedMethod === 'upi') {
+        checkoutOptions.config = {
+          display: {
+            sequence: ['block.upi'],
+            preferences: { show_default_blocks: true }
+          }
+        };
+      }
+
+      const rzp = new RazorpayConstructor(checkoutOptions);
 
       rzp.on('payment.failed', (failure: any) => {
         const desc =
@@ -182,6 +244,17 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
   };
 
   const gatewayReady = Boolean(paymentConfig?.configured && paymentConfig?.key_id);
+  const ctaLabel = loadingConfig
+    ? 'Checking Payment Gateway...'
+    : !gatewayReady
+    ? 'Razorpay Setup Required'
+    : selectedMethod === 'google_pay'
+    ? `Pay ₹${unlockFee.toFixed(0)} with Google Pay (UPI)`
+    : selectedMethod === 'upi'
+    ? `Pay ₹${unlockFee.toFixed(0)} via UPI / QR`
+    : selectedMethod === 'card'
+    ? `Pay ₹${unlockFee.toFixed(0)} via Card`
+    : `Pay ₹${unlockFee.toFixed(0)} via NetBanking`;
 
   return (
     <AnimatePresence>
@@ -249,7 +322,7 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                       <div>
                         <strong className="block">Razorpay Merchant Credentials Required</strong>
                         <span className="text-[11px]">
-                          Real payments require <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code> configured on Vercel. No simulated payment is permitted.
+                          Google Pay / UPI via Razorpay requires <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code> configured on Vercel with UPI enabled on your merchant account. No simulated payment is permitted.
                         </span>
                       </div>
                     </div>
@@ -280,8 +353,75 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                     </div>
                   </div>
 
+                  {/* Prominent Google Pay (GPay) Option */}
+                  <div className="space-y-2">
+                    <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider">
+                      Select Payment Method (via Razorpay)
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMethod('google_pay')}
+                      className={`w-full p-3.5 rounded-2xl border flex items-center justify-between transition text-left ${
+                        selectedMethod === 'google_pay'
+                          ? 'bg-blue-50/80 border-[#1D4ED8] ring-2 ring-blue-500/20'
+                          : 'bg-white border-slate-200 hover:border-blue-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm shrink-0">
+                          <GPayIcon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-display font-bold text-sm text-[#0F172A]">Google Pay (GPay)</span>
+                            <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase">
+                              Recommended UPI
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-slate-500">
+                            UPI Intent, QR Code, or GPay UPI ID inside Razorpay Checkout
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          selectedMethod === 'google_pay'
+                            ? 'border-[#1D4ED8] bg-[#1D4ED8]'
+                            : 'border-slate-300'
+                        }`}
+                      >
+                        {selectedMethod === 'google_pay' && (
+                          <span className="w-2 h-2 rounded-full bg-white" />
+                        )}
+                      </div>
+                    </button>
+
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      {[
+                        { id: 'upi' as const, label: 'Other UPI', icon: <Smartphone className="w-4 h-4" /> },
+                        { id: 'card' as const, label: 'Card', icon: <CreditCard className="w-4 h-4" /> },
+                        { id: 'netbanking' as const, label: 'NetBanking', icon: <Landmark className="w-4 h-4" /> }
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setSelectedMethod(m.id)}
+                          className={`py-2.5 px-2 rounded-xl border flex flex-col items-center gap-1 transition ${
+                            selectedMethod === m.id
+                              ? 'bg-blue-50 border-[#1D4ED8] text-[#1D4ED8] font-bold'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-600 hover:border-blue-300'
+                          }`}
+                        >
+                          {m.icon}
+                          <span>{m.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Customer Details */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                     <div>
                       <label className="block font-mono text-[10px] font-bold text-slate-600 uppercase mb-1">
                         Full Name *
@@ -296,7 +436,7 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                     </div>
                     <div>
                       <label className="block font-mono text-[10px] font-bold text-slate-600 uppercase mb-1">
-                        Mobile (for UPI / Receipt) *
+                        Mobile (UPI / Receipt) *
                       </label>
                       <input
                         type="tel"
@@ -321,36 +461,8 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Supported Payment Methods */}
-                  <div>
-                    <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                      Preferred Method (All Enabled in Razorpay Checkout)
-                    </label>
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      {[
-                        { id: 'upi' as const, label: 'UPI / QR', icon: <Smartphone className="w-4 h-4" /> },
-                        { id: 'card' as const, label: 'Card', icon: <CreditCard className="w-4 h-4" /> },
-                        { id: 'netbanking' as const, label: 'NetBanking', icon: <Landmark className="w-4 h-4" /> }
-                      ].map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setSelectedMethod(m.id)}
-                          className={`py-2.5 px-2 rounded-xl border flex flex-col items-center gap-1 transition ${
-                            selectedMethod === m.id
-                              ? 'bg-blue-50 border-[#1D4ED8] text-[#1D4ED8] font-bold'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-600 hover:border-blue-300'
-                          }`}
-                        >
-                          {m.icon}
-                          <span>{m.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Payments are processed securely by <strong>Razorpay</strong> (we never store card or UPI PIN details) and settle to the verified IVPS Mechatronics bank account as per Razorpay’s settlement cycle.
+                    <strong>Note:</strong> Google Pay (UPI payment) is separate from Google Sign-In. Availability of GPay app intent depends on your device and merchant UPI enablement in Razorpay. Verified payments settle to the registered IVPS Mechatronics bank account as per Razorpay’s settlement cycle.
                   </p>
 
                   <motion.button
@@ -360,13 +472,12 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                     disabled={loadingConfig || !gatewayReady}
                     className="w-full py-3.5 px-4 rounded-xl btn-primary font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <span>
-                      {loadingConfig
-                        ? 'Checking Payment Gateway...'
-                        : gatewayReady
-                        ? `Pay ₹${unlockFee.toFixed(0)} Now via Razorpay`
-                        : 'Gateway Setup Required'}
-                    </span>
+                    {selectedMethod === 'google_pay' && gatewayReady && (
+                      <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center">
+                        <GPayIcon className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                    <span>{ctaLabel}</span>
                     <ArrowRight className="w-4 h-4" />
                   </motion.button>
                 </motion.form>
