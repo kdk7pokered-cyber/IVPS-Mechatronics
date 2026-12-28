@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+backend/.env
+backend/.env.*
+backend/**/__pycache__
+backend/*.db
+backend/**/*.pyc
+frontend/node_modules
+frontend/dist
+*.7z
+*.log
+run_dev.bat
+run_dev.ps1
+git commands.txt
