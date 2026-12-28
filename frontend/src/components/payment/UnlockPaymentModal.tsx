@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X, ShieldCheck, Lock, Unlock, CreditCard, CheckCircle2,
-  AlertCircle, MessageCircle, Phone, ArrowRight
+  AlertCircle, MessageCircle, Phone, ArrowRight, Landmark, Smartphone
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { api } from '../../services/api';
-import { UnlockedBrokerContact } from '../../types';
+import { PaymentConfigResponse, UnlockedBrokerContact } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
 interface UnlockPaymentModalProps {
@@ -29,42 +30,149 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
   onClose,
   onUnlocked
 }) => {
-  const [step, setStep] = useState<'checkout' | 'processing' | 'success' | 'failed' | 'cancelled'>('checkout');
-  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'credit_card' | 'netbanking'>('upi');
-  const [simulationChoice, setSimulationChoice] = useState<'success' | 'failed' | 'cancelled'>('success');
-  const [transactionId, setTransactionId] = useState<string>('');
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [unlockedContact, setUnlockedContact] = useState<UnlockedBrokerContact | null>(null);
+  const { user } = useAuth();
   const { showToast } = useToast();
 
-  const handleInitiateAndPay = async () => {
+  const [step, setStep] = useState<'checkout' | 'processing' | 'success' | 'failed' | 'cancelled'>('checkout');
+  const [paymentConfig, setPaymentConfig] = useState<PaymentConfigResponse | null>(null);
+  const [loadingConfig, setLoadingConfig] = useState(false);
+
+  const [customerName, setCustomerName] = useState(user?.name || '');
+  const [customerEmail, setCustomerEmail] = useState(user?.email || '');
+  const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
+  const [selectedMethod, setSelectedMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
+
+  const [transactionId, setTransactionId] = useState<string>('');
+  const [settlementStatus, setSettlementStatus] = useState<string>('captured');
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [unlockedContact, setUnlockedContact] = useState<UnlockedBrokerContact | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep('checkout');
+    setErrorMessage('');
+    if (user) {
+      setCustomerName(user.name || '');
+      setCustomerEmail(user.email || '');
+      setCustomerPhone(user.phone || '');
+    }
+
+    setLoadingConfig(true);
+    api
+      .getPaymentConfig()
+      .then((cfg) => setPaymentConfig(cfg))
+      .catch(() => setPaymentConfig(null))
+      .finally(() => setLoadingConfig(false));
+  }, [isOpen, user]);
+
+  const handlePayNow = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paymentConfig?.configured || !paymentConfig.key_id) {
+      showToast('Razorpay merchant credentials are not configured yet.', 'error');
+      return;
+    }
+
+    const RazorpayConstructor = (window as any).Razorpay;
+    if (!RazorpayConstructor) {
+      showToast('Razorpay Checkout SDK could not load. Please check your connection and try again.', 'error');
+      return;
+    }
+
     setStep('processing');
     try {
-      const initRes = await api.initiateUnlock(machineId, paymentMethod);
-      setTransactionId(initRes.transaction_id);
+      const initRes = await api.initiateUnlock(machineId, selectedMethod, {
+        name: customerName.trim(),
+        email: customerEmail.trim(),
+        phone: customerPhone.trim()
+      });
 
-      await new Promise((resolve) => setTimeout(resolve, 1100));
-
-      const verifyRes = await api.verifyUnlock(initRes.payment_id, simulationChoice);
-
-      if (verifyRes.success && verifyRes.contact) {
-        setStep('success');
-        setUnlockedContact(verifyRes.contact);
-        onUnlocked(verifyRes.contact);
-        showToast('✓ Broker contact unlocked successfully!', 'success');
-      } else if (verifyRes.status === 'cancelled') {
-        setStep('cancelled');
-        setErrorMessage(verifyRes.message || 'Transaction was cancelled.');
-        showToast('Payment cancelled', 'info');
-      } else {
-        setStep('failed');
-        setErrorMessage(verifyRes.message || 'Payment declined by bank authority.');
-        showToast('Payment failed: ' + (verifyRes.message || 'Declined'), 'error');
+      if (initRes.already_unlocked) {
+        showToast('You have already unlocked this broker contact.', 'info');
+        onClose();
+        return;
       }
+
+      if (!initRes.order_id || !initRes.key_id) {
+        throw new Error('Server did not return a valid Razorpay order.');
+      }
+
+      setTransactionId(initRes.order_id);
+
+      const rzp = new RazorpayConstructor({
+        key: initRes.key_id,
+        amount: initRes.amount_paise,
+        currency: initRes.currency || 'INR',
+        name: 'IVPS Mechatronics',
+        description: `Broker Contact Access • ${machineTitle.slice(0, 60)}`,
+        order_id: initRes.order_id,
+        prefill: {
+          name: initRes.customer_name || customerName.trim(),
+          email: initRes.customer_email || customerEmail.trim(),
+          contact: initRes.customer_phone || customerPhone.trim()
+        },
+        notes: {
+          machine_id: String(machineId),
+          payment_record_id: String(initRes.payment_id)
+        },
+        theme: {
+          color: '#1D4ED8'
+        },
+        modal: {
+          ondismiss: () => {
+            setStep('cancelled');
+            setErrorMessage('Payment window was closed before completion. No charge was verified.');
+            showToast('Payment cancelled', 'info');
+          }
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          setStep('processing');
+          try {
+            const verifyRes = await api.verifyUnlock({
+              payment_id: initRes.payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            });
+
+            if (verifyRes.success && verifyRes.contact) {
+              setTransactionId(verifyRes.gateway_payment_id || response.razorpay_payment_id);
+              setSettlementStatus(verifyRes.settlement_status || 'captured');
+              setUnlockedContact(verifyRes.contact);
+              setStep('success');
+              onUnlocked(verifyRes.contact);
+              showToast('Payment verified & broker contact unlocked!', 'success');
+            } else {
+              setStep('failed');
+              setErrorMessage(verifyRes.message || 'Server could not verify payment signature.');
+              showToast(verifyRes.message || 'Payment verification failed', 'error');
+            }
+          } catch (err: any) {
+            setStep('failed');
+            setErrorMessage(err.message || 'Payment verification failed on the server.');
+            showToast(err.message || 'Payment verification error', 'error');
+          }
+        }
+      });
+
+      rzp.on('payment.failed', (failure: any) => {
+        const desc =
+          failure?.error?.description ||
+          failure?.error?.reason ||
+          'Payment failed at your bank or UPI provider.';
+        setStep('failed');
+        setErrorMessage(desc);
+        showToast(desc, 'error');
+      });
+
+      rzp.open();
     } catch (err: any) {
       setStep('failed');
-      setErrorMessage(err.message || 'Could not complete contact unlock transaction.');
-      showToast(err.message || 'Transaction error', 'error');
+      setErrorMessage(err.message || 'Unable to start Razorpay checkout.');
+      showToast(err.message || 'Checkout initialization error', 'error');
     }
   };
 
@@ -72,6 +180,8 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
     setStep('checkout');
     setErrorMessage('');
   };
+
+  const gatewayReady = Boolean(paymentConfig?.configured && paymentConfig?.key_id);
 
   return (
     <AnimatePresence>
@@ -93,11 +203,17 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
             <div className="flex items-center justify-between px-6 py-4 bg-[#0B1528] border-b border-[#1E3356]">
               <div className="flex items-center gap-2 text-sky-300 font-display font-bold text-sm">
                 <ShieldCheck className="w-5 h-5" />
-                <span>IVPS Contact Escrow</span>
+                <span>IVPS Razorpay Secure Checkout</span>
+                {paymentConfig?.mode === 'test' && (
+                  <span className="ml-1 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-mono uppercase">
+                    Test Mode
+                  </span>
+                )}
               </div>
               <button
                 onClick={onClose}
                 className="text-slate-300 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition"
+                aria-label="Close checkout"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -105,80 +221,125 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
 
             <AnimatePresence mode="wait">
               {step === 'checkout' && (
-                <motion.div
+                <motion.form
                   key="checkout"
+                  onSubmit={handlePayNow}
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 12 }}
-                  className="p-6 space-y-5"
+                  className="p-6 space-y-4 max-h-[82vh] overflow-y-auto"
                 >
                   <div>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold mb-2">
                       <Lock className="w-3 h-3" />
-                      Verified Broker Contact Protection
+                      Verified Broker Contact Access
                     </div>
                     <h2 className="font-display text-xl font-black text-[#0F172A]">
-                      Unlock Broker Contact Details
+                      Pay ₹{unlockFee.toFixed(0)} to Unlock Broker Contact
                     </h2>
                     <p className="text-xs text-slate-600 mt-1">
-                      Pay the contact access fee to reveal direct mobile, WhatsApp, email, and plant inspection address.
+                      Completing payment reveals direct mobile, WhatsApp, email, and plant inspection address permanently for this listing.
                     </p>
                   </div>
 
-                  {/* Target Machine & Broker Summary */}
-                  <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-xs space-y-2">
+                  {/* Gateway Not Configured Honest Notice */}
+                  {!loadingConfig && !gatewayReady && (
+                    <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <div>
+                        <strong className="block">Razorpay Merchant Credentials Required</strong>
+                        <span className="text-[11px]">
+                          Real payments require <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code> configured on Vercel. No simulated payment is permitted.
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Target Machine & Pricing */}
+                  <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-xs space-y-2.5">
                     <div>
                       <span className="text-slate-500 text-[10px] font-mono uppercase block">
                         Machine Listing
                       </span>
                       <div className="text-sm font-bold text-[#0F172A] line-clamp-1 mt-0.5">{machineTitle}</div>
+                      <div className="text-slate-500 mt-0.5">
+                        Broker: <strong className="text-[#1D4ED8]">{brokerName}</strong> • {brokerCompany}
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between text-slate-700 pt-2 border-t border-slate-200">
-                      <span>
-                        Broker: <strong className="text-[#1D4ED8]">{brokerName}</strong>
-                      </span>
-                      <span className="text-slate-500 truncate max-w-[180px]">{brokerCompany}</span>
+                    <div className="flex items-center justify-between pt-2.5 border-t border-slate-200">
+                      <div>
+                        <span className="text-[10px] font-mono uppercase text-slate-500 block">Payable Amount</span>
+                        <span className="font-mono text-2xl font-black text-[#1D4ED8]">₹{unlockFee.toFixed(2)}</span>
+                      </div>
+                      <div className="text-right text-[11px]">
+                        <span className="text-emerald-700 font-bold flex items-center justify-end gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Server-Verified
+                        </span>
+                        <span className="text-slate-500 block">INR • One-time access</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Pricing Summary */}
-                  <div className="flex items-center justify-between p-4 rounded-2xl bg-blue-50/70 border border-blue-200">
+                  {/* Customer Details */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                      <div className="text-[11px] font-mono uppercase text-slate-600">Contact Access Fee</div>
-                      <div className="font-mono text-2xl font-black text-[#1D4ED8]">
-                        ₹{unlockFee.toFixed(0)}
-                      </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        One-time payment • INR (₹)
-                      </div>
+                      <label className="block font-mono text-[10px] font-bold text-slate-600 uppercase mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        className="w-full input-field rounded-xl px-3 py-2"
+                      />
                     </div>
-                    <div className="text-right text-[11px] text-slate-600">
-                      <div className="text-emerald-700 font-bold flex items-center justify-end gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Instant Unlock
-                      </div>
-                      <div className="text-slate-500 mt-0.5">Permanent listing access</div>
+                    <div>
+                      <label className="block font-mono text-[10px] font-bold text-slate-600 uppercase mb-1">
+                        Mobile (for UPI / Receipt) *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="+91 98200 12345"
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        className="w-full input-field rounded-xl px-3 py-2 font-mono"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-mono text-[10px] font-bold text-slate-600 uppercase mb-1">
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        className="w-full input-field rounded-xl px-3 py-2"
+                      />
                     </div>
                   </div>
 
-                  {/* Payment Method Selector */}
+                  {/* Supported Payment Methods */}
                   <div>
-                    <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-2">
-                      Select Payment Method
+                    <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                      Preferred Method (All Enabled in Razorpay Checkout)
                     </label>
                     <div className="grid grid-cols-3 gap-2 text-xs">
                       {[
-                        { id: 'upi' as const, label: 'UPI / QR', icon: <MessageCircle className="w-5 h-5" /> },
-                        { id: 'credit_card' as const, label: 'Card', icon: <CreditCard className="w-5 h-5" /> },
-                        { id: 'netbanking' as const, label: 'NetBanking', icon: <ShieldCheck className="w-5 h-5" /> }
+                        { id: 'upi' as const, label: 'UPI / QR', icon: <Smartphone className="w-4 h-4" /> },
+                        { id: 'card' as const, label: 'Card', icon: <CreditCard className="w-4 h-4" /> },
+                        { id: 'netbanking' as const, label: 'NetBanking', icon: <Landmark className="w-4 h-4" /> }
                       ].map((m) => (
                         <button
                           key={m.id}
                           type="button"
-                          onClick={() => setPaymentMethod(m.id)}
-                          className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 transition ${
-                            paymentMethod === m.id
-                              ? 'bg-blue-50 border-[#1D4ED8] text-[#1D4ED8] font-bold ring-1 ring-blue-500/30'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-600 hover:border-blue-300 hover:text-slate-900'
+                          onClick={() => setSelectedMethod(m.id)}
+                          className={`py-2.5 px-2 rounded-xl border flex flex-col items-center gap-1 transition ${
+                            selectedMethod === m.id
+                              ? 'bg-blue-50 border-[#1D4ED8] text-[#1D4ED8] font-bold'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-600 hover:border-blue-300'
                           }`}
                         >
                           {m.icon}
@@ -188,43 +349,27 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Gateway Simulation Controls */}
-                  <div className="p-3 bg-[#F3F6FA] rounded-xl border border-slate-200 text-xs">
-                    <div className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Gateway Simulation Outcome
-                    </div>
-                    <div className="flex gap-2">
-                      {[
-                        { id: 'success' as const, label: 'Test Success', cls: 'bg-emerald-50 text-emerald-700 border-emerald-300' },
-                        { id: 'failed' as const, label: 'Test Decline', cls: 'bg-rose-50 text-rose-700 border-rose-300' },
-                        { id: 'cancelled' as const, label: 'Test Cancel', cls: 'bg-amber-50 text-amber-800 border-amber-300' }
-                      ].map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setSimulationChoice(opt.id)}
-                          className={`flex-1 py-1.5 rounded-lg border text-xs font-bold transition ${
-                            simulationChoice === opt.id
-                              ? opt.cls
-                              : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Payments are processed securely by <strong>Razorpay</strong> (we never store card or UPI PIN details) and settle to the verified IVPS Mechatronics bank account as per Razorpay’s settlement cycle.
+                  </p>
 
                   <motion.button
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={handleInitiateAndPay}
-                    className="w-full py-3.5 px-4 rounded-xl btn-primary font-bold text-sm shadow-md transition flex items-center justify-center gap-2 group"
+                    whileHover={gatewayReady ? { scale: 1.01 } : undefined}
+                    whileTap={gatewayReady ? { scale: 0.98 } : undefined}
+                    type="submit"
+                    disabled={loadingConfig || !gatewayReady}
+                    className="w-full py-3.5 px-4 rounded-xl btn-primary font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <span>Pay ₹{unlockFee.toFixed(0)} & Get Broker Contact</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    <span>
+                      {loadingConfig
+                        ? 'Checking Payment Gateway...'
+                        : gatewayReady
+                        ? `Pay ₹${unlockFee.toFixed(0)} Now via Razorpay`
+                        : 'Gateway Setup Required'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
                   </motion.button>
-                </motion.div>
+                </motion.form>
               )}
 
               {step === 'processing' && (
@@ -235,30 +380,22 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                   exit={{ opacity: 0 }}
                   className="p-10 text-center space-y-5"
                 >
-                  <div className="relative w-24 h-24 mx-auto">
+                  <div className="relative w-20 h-20 mx-auto">
                     <motion.div
                       animate={{ rotate: 360 }}
                       transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
                       className="absolute inset-0 rounded-full border-4 border-slate-200 border-t-[#1D4ED8]"
-                    />
-                    <motion.div
-                      animate={{ rotate: -360 }}
-                      transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
-                      className="absolute inset-2 rounded-full border-2 border-slate-200 border-b-[#0EA5E9]"
                     />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <Lock className="w-6 h-6 text-[#1D4ED8]" />
                     </div>
                   </div>
                   <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                    Authorizing Contact Access...
+                    Verifying Payment with Razorpay...
                   </h3>
                   <p className="text-xs text-slate-600 max-w-xs mx-auto">
-                    Verifying ₹{unlockFee.toFixed(0)} settlement and decrypting broker contact credentials.
+                    Confirming payment signature and captured status directly with Razorpay servers before unlocking contact details.
                   </p>
-                  <div className="text-[11px] text-[#1D4ED8] font-mono font-bold">
-                    STATUS: GATEWAY_HANDSHAKE_PENDING
-                  </div>
                 </motion.div>
               )}
 
@@ -270,19 +407,17 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                   className="p-6 space-y-5"
                 >
                   <div className="text-center">
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: 'spring', stiffness: 450, damping: 18 }}
-                      className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 mx-auto flex items-center justify-center mb-3"
-                    >
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 mx-auto flex items-center justify-center mb-3">
                       <Unlock className="w-8 h-8" />
-                    </motion.div>
+                    </div>
                     <h3 className="font-display text-xl font-black text-[#0F172A]">
-                      Broker Contact Unlocked
+                      Payment Verified & Unlocked
                     </h3>
                     <p className="text-xs text-emerald-700 font-mono font-semibold mt-1">
-                      TXN: {transactionId || 'IVPS-TX-VERIFIED'}
+                      Payment ID: {transactionId}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5 capitalize">
+                      Settlement Status: <strong>{settlementStatus}</strong>
                     </p>
                   </div>
 
@@ -311,7 +446,6 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                           <span>Call Broker</span>
                         </a>
                       )}
-
                       {(unlockedContact.whatsapp || unlockedContact.phone) && (
                         <a
                           href={`https://wa.me/${(unlockedContact.whatsapp || unlockedContact.phone || '').replace(/\D/g, '')}`}
@@ -320,7 +454,7 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                           className="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5"
                         >
                           <MessageCircle className="w-4 h-4" />
-                          <span>WhatsApp Broker</span>
+                          <span>WhatsApp</span>
                         </a>
                       )}
                     </div>
@@ -332,7 +466,6 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                           <span className="text-[#0F172A] font-mono font-bold">{unlockedContact.phone}</span>
                         </div>
                       )}
-
                       {unlockedContact.email && (
                         <div className="flex items-center justify-between py-1.5 border-b border-slate-200">
                           <span className="text-slate-500">Email:</span>
@@ -341,7 +474,6 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                           </a>
                         </div>
                       )}
-
                       <div className="flex items-start justify-between py-1.5 gap-3">
                         <span className="text-slate-500 shrink-0">Plant Address:</span>
                         <span className="text-slate-800 text-right">
@@ -372,10 +504,10 @@ export const UnlockPaymentModal: React.FC<UnlockPaymentModalProps> = ({
                     <AlertCircle className="w-7 h-7" />
                   </div>
                   <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                    {step === 'failed' ? 'Payment Authorization Failed' : 'Transaction Cancelled'}
+                    {step === 'failed' ? 'Payment Verification Failed' : 'Payment Cancelled'}
                   </h3>
                   <p className="text-xs text-rose-700 max-w-xs mx-auto">
-                    {errorMessage || 'The transaction was declined or cancelled.'}
+                    {errorMessage || 'The payment was not completed.'}
                   </p>
                   <div className="pt-2 flex gap-3">
                     <button

@@ -118,9 +118,18 @@ class Payment(Base):
     machine_id = Column(Integer, ForeignKey("machines.id"), nullable=True)
     amount = Column(Float, nullable=False)
     currency = Column(String(10), default="INR")
-    provider = Column(String(50), default="simulated")
-    payment_method = Column(String(50), default="upi") # upi, credit_card, netbanking
+    provider = Column(String(50), default="razorpay")
+    payment_method = Column(String(50), default="upi") # upi, card, netbanking, wallet
     transaction_id = Column(String(120), unique=True, index=True)
+    gateway_order_id = Column(String(120), unique=True, index=True, nullable=True)
+    gateway_payment_id = Column(String(120), unique=True, index=True, nullable=True)
+    gateway_signature = Column(String(255), nullable=True)
+    settlement_status = Column(String(40), default="pending", nullable=True) # pending, captured, settled, failed
+    customer_name = Column(String(120), nullable=True)
+    customer_email = Column(String(150), nullable=True)
+    customer_phone = Column(String(50), nullable=True)
+    webhook_verified = Column(Boolean, default=False)
+    paid_at = Column(DateTime, nullable=True)
     status = Column(String(30), default="pending", index=True) # pending, success, failed, cancelled
     failure_reason = Column(String(255), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

@@ -1,6 +1,6 @@
 import {
   User, MachineCardData, MachineDetailData, CategorySummary,
-  PaymentInitiateResponse, PaymentRecord, EnquiryItem, FilterParams,
+  PaymentConfigResponse, PaymentInitiateResponse, PaymentRecord, EnquiryItem, FilterParams,
   FeeSettingsResponse, UnlockTransactionsResponse, RegisterResponse, UnlockedBrokerContact,
   GoogleAuthResponse, OAuthAuthorizeResponse, OAuthCallbackRequest, OAuthCompleteRegistrationRequest, OAuthAuthResponse
 } from '../types';
@@ -284,28 +284,58 @@ export const api = {
     return handleResponse<{ success: boolean; message: string }>(res);
   },
 
-  // Contact Unlock & Payments
-  async initiateUnlock(machineId: number, paymentMethod: string = 'upi') {
+  // Contact Unlock & Real Razorpay Payments
+  async getPaymentConfig() {
+    const res = await fetch(`${API_BASE}/payments/config`);
+    return handleResponse<PaymentConfigResponse>(res);
+  },
+
+  async initiateUnlock(
+    machineId: number,
+    paymentMethod: string = 'upi',
+    customer?: { name?: string; email?: string; phone?: string }
+  ) {
     const res = await fetch(`${API_BASE}/unlock/initiate`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ machine_id: machineId, payment_method: paymentMethod })
+      body: JSON.stringify({
+        machine_id: machineId,
+        payment_method: paymentMethod,
+        customer_name: customer?.name || undefined,
+        customer_email: customer?.email || undefined,
+        customer_phone: customer?.phone || undefined
+      })
     });
     return handleResponse<PaymentInitiateResponse>(res);
   },
 
-  async verifyUnlock(paymentId: number, simulateStatus: string = 'success') {
+  async verifyUnlock(payload: {
+    payment_id: number;
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) {
     const res = await fetch(`${API_BASE}/unlock/verify`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ payment_id: paymentId, simulate_status: simulateStatus })
+      body: JSON.stringify(payload)
     });
     return handleResponse<{
       success: boolean;
       status: string;
+      transaction_id?: string;
+      gateway_payment_id?: string;
+      settlement_status?: string;
       message: string;
       contact?: UnlockedBrokerContact;
     }>(res);
+  },
+
+  async getAllPaymentsAdmin() {
+    const res = await fetch(`${API_BASE}/payments/history`, {
+      headers: getAuthHeaders()
+    });
+    return handleResponse<PaymentRecord[]>(res);
   },
 
   async checkUnlockStatus(machineId: number) {

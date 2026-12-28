@@ -98,21 +98,94 @@ mach_custom = client.get('/api/machines/1').json()
 assert mach_custom["contact_unlock_fee"] == 1490.0, f"Expected custom fee 1490, got {mach_custom['contact_unlock_fee']}"
 print("Test 7.1 Passed: Machine-specific custom fee verified as INR 1490.")
 
-# 8. Contact Unlock Flow (Buyer pays fee & gets broker contact)
-r_unlock_init = client.post('/api/unlock/initiate', json={"machine_id": 1, "payment_method": "upi"}, headers=buyer_headers)
-assert r_unlock_init.status_code == 200, f"Unlock initiation failed: {r_unlock_init.text}"
-pay_info = r_unlock_init.json()
-assert pay_info["amount"] == 1490.0, "Initiated payment must match the configured fee"
-payment_id = pay_info["payment_id"]
+# 8. Real Razorpay Payment Flow (503 unconfigured guard, HMAC signature, verify & webhook)
+import hmac, hashlib, json as _json
+from unittest.mock import patch as _patch
+from app.core.config import settings as _settings
 
-# Verify payment
-r_unlock_verify = client.post('/api/unlock/verify', json={"payment_id": payment_id, "simulate_status": "success"}, headers=buyer_headers)
-assert r_unlock_verify.status_code == 200
-verify_res = r_unlock_verify.json()
-assert verify_res["success"] == True
-broker_contact = verify_res["contact"]
-assert broker_contact["phone"] is not None and len(broker_contact["phone"]) > 0, "Broker mobile must now be returned"
-print(f"Test 8 Passed: Contact unlocked! Broker Mobile: {broker_contact['phone']}")
+# 8.0 Unconfigured gateway must return 503 honestly (no fake/simulated order allowed)
+r_unconf = client.post('/api/unlock/initiate', json={"machine_id": 1, "payment_method": "upi"}, headers=buyer_headers)
+assert r_unconf.status_code == 503, f"Expected 503 when Razorpay unconfigured, got {r_unconf.status_code}"
+
+r_pay_cfg = client.get('/api/payments/config')
+assert r_pay_cfg.status_code == 200 and r_pay_cfg.json()["configured"] == False
+
+_test_key_id = "rzp_test_unit_123456"
+_test_key_secret = "unit_secret_abcdef"
+_test_webhook_secret = "unit_whsec_999"
+_order_id = f"order_unit_{int(time.time())}"
+_pay_id = f"pay_unit_{int(time.time())}"
+
+with _patch.object(_settings, "RAZORPAY_KEY_ID", _test_key_id), \
+     _patch.object(_settings, "RAZORPAY_KEY_SECRET", _test_key_secret), \
+     _patch.object(_settings, "RAZORPAY_WEBHOOK_SECRET", _test_webhook_secret):
+    with _patch("app.services.payment_service.razorpay_gateway.create_order", return_value={
+        "order_id": _order_id,
+        "amount_paise": 149000,
+        "amount": 1490.0,
+        "currency": "INR",
+        "status": "pending",
+        "provider": "razorpay",
+        "key_id": _test_key_id
+    }):
+        r_unlock_init = client.post('/api/unlock/initiate', json={"machine_id": 1, "payment_method": "upi"}, headers=buyer_headers)
+        assert r_unlock_init.status_code == 200, f"Unlock initiation failed: {r_unlock_init.text}"
+        pay_info = r_unlock_init.json()
+        assert pay_info["amount"] == 1490.0
+        assert pay_info["order_id"] == _order_id
+        assert pay_info["provider"] == "razorpay"
+        payment_id = pay_info["payment_id"]
+
+    # 8.1 Tampered HMAC signature must be strictly rejected
+    r_bad_sig = client.post('/api/unlock/verify', json={
+        "payment_id": payment_id,
+        "razorpay_order_id": _order_id,
+        "razorpay_payment_id": _pay_id,
+        "razorpay_signature": "forged_bad_signature"
+    }, headers=buyer_headers)
+    assert r_bad_sig.status_code == 200 and r_bad_sig.json()["success"] == False
+
+    # 8.2 Valid HMAC-SHA256 signature + captured Razorpay payment unlocks contact
+    valid_sig = hmac.new(
+        _test_key_secret.encode("utf-8"),
+        f"{_order_id}|{_pay_id}".encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+    with _patch("app.services.payment_service.razorpay_gateway.fetch_payment", return_value={
+        "id": _pay_id,
+        "order_id": _order_id,
+        "amount": 149000,
+        "currency": "INR",
+        "status": "captured",
+        "method": "upi"
+    }):
+        r_unlock_verify = client.post('/api/unlock/verify', json={
+            "payment_id": payment_id,
+            "razorpay_order_id": _order_id,
+            "razorpay_payment_id": _pay_id,
+            "razorpay_signature": valid_sig
+        }, headers=buyer_headers)
+        assert r_unlock_verify.status_code == 200
+        verify_res = r_unlock_verify.json()
+        assert verify_res["success"] == True, f"Verify failed: {verify_res}"
+        broker_contact = verify_res["contact"]
+        assert broker_contact["phone"] is not None and len(broker_contact["phone"]) > 0
+
+    # 8.3 Webhook signature check & idempotent confirmation
+    wh_body = _json.dumps({
+        "event": "payment.captured",
+        "payload": {
+            "payment": {"entity": {"id": _pay_id, "order_id": _order_id, "amount": 149000, "method": "upi"}}
+        }
+    }).encode("utf-8")
+    wh_sig = hmac.new(_test_webhook_secret.encode("utf-8"), wh_body, hashlib.sha256).hexdigest()
+
+    assert client.post('/api/payments/webhook', content=wh_body, headers={"X-Razorpay-Signature": "bad"}).status_code == 400
+    r_wh_ok = client.post('/api/payments/webhook', content=wh_body, headers={"X-Razorpay-Signature": wh_sig})
+    assert r_wh_ok.status_code == 200 and r_wh_ok.json()["handled"] == True
+
+print(f"Test 8 Passed: Razorpay order, HMAC verification, webhook & unlock succeeded! Broker Mobile: {broker_contact['phone']}")
 
 # 9. Verify authenticated machine view now shows unlocked contact
 r_mach_unlocked = client.get('/api/machines/1', headers=buyer_headers)

@@ -23,6 +23,11 @@ class Settings(BaseModel):
     DEFAULT_CONTACT_UNLOCK_FEE: float = float(os.getenv("DEFAULT_CONTACT_UNLOCK_FEE", "99.00"))
     CURRENCY: str = "INR"
     CURRENCY_SYMBOL: str = "₹"
+
+    # Razorpay Payment Gateway Credentials (server-only for SECRET & WEBHOOK_SECRET)
+    RAZORPAY_KEY_ID: str = os.getenv("RAZORPAY_KEY_ID", "")
+    RAZORPAY_KEY_SECRET: str = os.getenv("RAZORPAY_KEY_SECRET", "")
+    RAZORPAY_WEBHOOK_SECRET: str = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
     
     # OTP Expiration in minutes
     OTP_EXPIRE_MINUTES: int = 15

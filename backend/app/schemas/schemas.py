@@ -272,22 +272,34 @@ class MachineDetailResponse(MachineBase):
 # ----------------- Payment & Contact Unlock Schemas -----------------
 class ContactUnlockOrderRequest(BaseModel):
     machine_id: int
-    payment_method: str = "upi" # upi, credit_card, netbanking
+    payment_method: str = "upi" # upi, card, netbanking, wallet
+    customer_name: Optional[str] = None
+    customer_email: Optional[EmailStr] = None
+    customer_phone: Optional[str] = None
 
 class PaymentInitiateResponse(BaseModel):
     payment_id: int
     transaction_id: str
+    order_id: Optional[str] = None
+    key_id: Optional[str] = None
     amount: float # Fee in ₹
+    amount_paise: int = 0
     currency: str = "INR"
     status: str
+    already_unlocked: bool = False
     machine_id: int
     machine_title: str
     broker_name: str
     provider: str
+    customer_name: Optional[str] = None
+    customer_email: Optional[str] = None
+    customer_phone: Optional[str] = None
 
 class PaymentVerifyRequest(BaseModel):
     payment_id: int
-    simulate_status: str = "success" # success, failed, cancelled
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
 
 class PaymentResponse(BaseModel):
     id: int
@@ -296,8 +308,16 @@ class PaymentResponse(BaseModel):
     provider: str
     payment_method: str
     transaction_id: str
+    gateway_order_id: Optional[str] = None
+    gateway_payment_id: Optional[str] = None
+    settlement_status: Optional[str] = "pending"
+    webhook_verified: bool = False
+    customer_name: Optional[str] = None
+    customer_email: Optional[str] = None
+    customer_phone: Optional[str] = None
     status: str
     failure_reason: Optional[str] = None
+    paid_at: Optional[datetime] = None
     created_at: datetime
     machine_id: Optional[int] = None
     machine_title: Optional[str] = None

@@ -112,15 +112,35 @@ export interface CategorySummary {
   count: number;
 }
 
+export interface PaymentConfigResponse {
+  provider: string;
+  configured: boolean;
+  mode: 'live' | 'test' | 'unconfigured';
+  key_id: string | null;
+  webhook_configured: boolean;
+  currency: string;
+  currency_symbol: string;
+  default_fee: number;
+  supported_methods: string[];
+}
+
 export interface PaymentInitiateResponse {
   payment_id: number;
   transaction_id: string;
+  order_id?: string | null;
+  key_id?: string | null;
   amount: number;
+  amount_paise: number;
   currency: string;
   status: string;
+  already_unlocked?: boolean;
   machine_id: number;
   machine_title: string;
+  broker_name?: string;
   provider: string;
+  customer_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
 }
 
 export interface PaymentRecord {
@@ -130,8 +150,16 @@ export interface PaymentRecord {
   provider: string;
   payment_method: string;
   transaction_id: string;
+  gateway_order_id?: string;
+  gateway_payment_id?: string;
+  settlement_status?: string;
+  webhook_verified?: boolean;
+  customer_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
   status: string;
   failure_reason?: string;
+  paid_at?: string;
   created_at: string;
   machine_id?: number;
   machine_title?: string;

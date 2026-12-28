@@ -103,6 +103,15 @@ def ensure_db_schema():
                 conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS verified_email VARCHAR(150);"))
                 conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_google_verified BOOLEAN DEFAULT FALSE;"))
                 conn.execute(text("ALTER TABLE users ALTER COLUMN profile_image TYPE TEXT;"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS gateway_order_id VARCHAR(120);"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS gateway_payment_id VARCHAR(120);"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS gateway_signature VARCHAR(255);"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS settlement_status VARCHAR(40) DEFAULT 'pending';"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS customer_name VARCHAR(120);"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS customer_email VARCHAR(150);"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS customer_phone VARCHAR(50);"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS webhook_verified BOOLEAN DEFAULT FALSE;"))
+                conn.execute(text("ALTER TABLE payments ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;"))
                 conn.commit()
         except Exception:
             pass
@@ -175,6 +184,23 @@ def ensure_db_schema():
                             "ADD COLUMN is_google_verified BOOLEAN DEFAULT 0"
                         )
                     )
+
+                pay_res = conn.execute(text("PRAGMA table_info(payments)"))
+                pay_cols = [row[1] for row in pay_res.fetchall()]
+                if pay_cols:
+                    for col_name, col_def in [
+                        ("gateway_order_id", "VARCHAR(120)"),
+                        ("gateway_payment_id", "VARCHAR(120)"),
+                        ("gateway_signature", "VARCHAR(255)"),
+                        ("settlement_status", "VARCHAR(40) DEFAULT 'pending'"),
+                        ("customer_name", "VARCHAR(120)"),
+                        ("customer_email", "VARCHAR(150)"),
+                        ("customer_phone", "VARCHAR(50)"),
+                        ("webhook_verified", "BOOLEAN DEFAULT 0"),
+                        ("paid_at", "DATETIME"),
+                    ]:
+                        if col_name not in pay_cols:
+                            conn.execute(text(f"ALTER TABLE payments ADD COLUMN {col_name} {col_def}"))
 
                 conn.commit()
 
