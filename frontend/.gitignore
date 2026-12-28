@@ -8,7 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-dist
+# Track dist so Altare's Python runtime can serve the pre-built SPA
+# dist
 dist-ssr
 *.local
 

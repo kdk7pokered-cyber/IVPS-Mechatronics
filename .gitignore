@@ -21,6 +21,8 @@ uploads/
 # Node dependencies and build
 node_modules/
 dist/
+!frontend/dist/
+!frontend/dist/**
 dist-ssr/
 *.local
 
