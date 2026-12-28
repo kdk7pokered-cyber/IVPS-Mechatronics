@@ -115,12 +115,14 @@ jobs:
           }
           EOF
           bubblewrap update --manifest=twa-manifest.json --appVersionName="${{ github.event.inputs.version_name || '1.0.0-beta.1' }}"
-          bubblewrap build \
-            --skipPwaValidation \
-            --signingKeyPath="./ivps-release.keystore" \
-            --signingKeyAlias="$KEY_ALIAS" \
-            --signingKeyPassword="$KEY_PASS" \
-            --storePassword="$KEY_PASS"
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease \
+            -Pandroid.injected.signing.store.file="$PWD/ivps-release.keystore" \
+            -Pandroid.injected.signing.store.password="$KEY_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+          cp app/build/outputs/apk/release/*.apk app-release-signed.apk
+          cp app/build/outputs/bundle/release/*.aab app-release-bundle.aab
 
       - name: Upload signed APK & AAB artifacts
         uses: actions/upload-artifact@v4
