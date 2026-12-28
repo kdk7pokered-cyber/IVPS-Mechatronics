@@ -76,6 +76,22 @@ def health_check():
         "version": "1.0.0"
     }
 
+@app.get("/.well-known/assetlinks.json")
+def digital_asset_links():
+    """Serve Android Digital Asset Links for Trusted Web Activity (Galaxy Store / Play Store)."""
+    fingerprints_raw = os.getenv("ASSETLINKS_SHA256", "").strip()
+    fingerprints = [fp.strip() for fp in fingerprints_raw.split(",") if fp.strip()]
+    return [
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": os.getenv("ANDROID_PACKAGE_NAME", "com.ivpsmechatronics.app"),
+                "sha256_cert_fingerprints": fingerprints,
+            },
+        }
+    ]
+
 # Frontend static build serving (Single production server capability)
 frontend_dist = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist"))
 if os.path.isdir(frontend_dist):

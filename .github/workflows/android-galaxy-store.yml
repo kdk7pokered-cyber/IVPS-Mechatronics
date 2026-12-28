@@ -1,0 +1,124 @@
+name: Build Android Beta APK (Galaxy Store)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "App version name"
+        required: false
+        default: "1.0.0-beta.1"
+      version_code:
+        description: "Integer version code"
+        required: false
+        default: "1"
+
+jobs:
+  build-android-twa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Prepare signing keystore
+        run: |
+          mkdir -p android-build
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android-build/ivps-release.keystore
+            KEY_PASS="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+            KEY_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
+          else
+            KEY_PASS="ivps_beta_2026"
+            KEY_ALIAS="ivps-key"
+            keytool -genkeypair -v \
+              -keystore android-build/ivps-release.keystore \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=IVPS Mechatronics, OU=Engineering, O=IVPS Mechatronics Pvt Ltd, L=Pune, ST=MH, C=IN"
+          fi
+          echo "KEY_PASS=$KEY_PASS" >> $GITHUB_ENV
+          echo "KEY_ALIAS=$KEY_ALIAS" >> $GITHUB_ENV
+          SHA256=$(keytool -list -v -keystore android-build/ivps-release.keystore -alias "$KEY_ALIAS" -storepass "$KEY_PASS" | grep "SHA256:" | awk '{print $2}')
+          echo "ASSETLINKS_SHA256=$SHA256" >> $GITHUB_ENV
+          echo "### Signing Keystore SHA-256" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          echo "$SHA256" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          echo "Set \`ASSETLINKS_SHA256=$SHA256\` in Altare Console Environment Variables to remove the browser bar." >> $GITHUB_STEP_SUMMARY
+
+      - name: Initialize and build TWA APK & AAB
+        working-directory: android-build
+        run: |
+          cat > twa-manifest.json << 'EOF'
+          {
+            "packageId": "com.ivpsmechatronics.app",
+            "host": "ivps-mechatronics.go.altare.global",
+            "name": "IVPS Mechatronics",
+            "launcherName": "IVPS",
+            "display": "standalone",
+            "themeColor": "#0B1528",
+            "themeColorDark": "#060D1A",
+            "navigationColor": "#060D1A",
+            "navigationColorDark": "#060D1A",
+            "navigationDividerColor": "#1E3356",
+            "navigationDividerColorDark": "#1E3356",
+            "backgroundColor": "#060D1A",
+            "enableNotifications": false,
+            "startUrl": "/",
+            "iconUrl": "https://ivps-mechatronics.go.altare.global/icons/icon-512.png",
+            "maskableIconUrl": "https://ivps-mechatronics.go.altare.global/icons/icon-maskable-512.png",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": {
+              "path": "./ivps-release.keystore",
+              "alias": "${{ env.KEY_ALIAS }}"
+            },
+            "appVersionCode": ${{ github.event.inputs.version_code || '1' }},
+            "appVersionName": "${{ github.event.inputs.version_name || '1.0.0-beta.1' }}",
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://ivps-mechatronics.go.altare.global/manifest.webmanifest",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": {
+              "enabled": false
+            },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "fullScopeUrl": "https://ivps-mechatronics.go.altare.global/",
+            "minSdkVersion": 21,
+            "orientation": "portrait-primary"
+          }
+          EOF
+          sed -i "s|\${{ env.KEY_ALIAS }}|$KEY_ALIAS|g" twa-manifest.json
+          yes | bubblewrap update --manifest=twa-manifest.json || true
+          bubblewrap build \
+            --skipPwaValidation \
+            --signingKeyPath="./ivps-release.keystore" \
+            --signingKeyAlias="$KEY_ALIAS" \
+            --signingKeyPassword="$KEY_PASS" \
+            --storePassword="$KEY_PASS"
+
+      - name: Upload signed APK & AAB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivps-mechatronics-android-beta
+          path: |
+            android-build/app-release-signed.apk
+            android-build/app-release-bundle.aab
+            android-build/ivps-release.keystore
+          retention-days: 30
