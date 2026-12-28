@@ -193,12 +193,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="login-email" className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Work Email
                   </label>
                   <div className="relative">
                     <input
+                      id="login-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
                       required
                       placeholder="name@company.com"
                       value={email}
@@ -211,7 +214,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider">
+                    <label htmlFor="login-password" className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider">
                       Password
                     </label>
                     <button
@@ -227,7 +230,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                   </div>
                   <div className="relative">
                     <input
+                      id="login-password"
+                      name="password"
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
                       required
                       placeholder="••••••••"
                       value={password}

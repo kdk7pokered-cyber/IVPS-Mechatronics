@@ -352,7 +352,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <div className="relative flex-1">
                   <Search className="w-5 h-5 text-[#1D4ED8] absolute left-4 top-3.5" />
                   <input
+                    id="hero-search-query"
+                    name="q"
                     type="text"
+                    aria-label="Search industrial machines, models, or OEMs"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search machines, models, OEMs (e.g. Haas VF-2, Mazak, Cat 320D, Atlas Copco)..."
@@ -370,6 +373,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-xs">
                 <select
+                  id="hero-listing-type"
+                  name="listing_type"
+                  aria-label="Filter by machine segment"
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
                   className="input-field rounded-xl px-3 py-2.5"
@@ -380,6 +386,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 </select>
 
                 <select
+                  id="hero-category-filter"
+                  name="category"
+                  aria-label="Filter by machinery category"
                   value={selectedCat}
                   onChange={(e) => setSelectedCat(e.target.value)}
                   className="input-field rounded-xl px-3 py-2.5"

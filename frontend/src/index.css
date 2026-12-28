@@ -37,6 +37,25 @@
     --color-success: #059669;
     --color-warning: #d97706;
     --color-error: #dc2626;
+
+    /* Figma Design System Semantic Aliases */
+    --color-bg-canvas: var(--bg-alt);
+    --color-bg-surface: var(--surface-card);
+    --color-bg-subtle: var(--surface-subtle);
+    --color-bg-muted: var(--surface-muted);
+    --color-bg-navy-deep: var(--color-navy-950);
+    --color-bg-navy: var(--color-navy-900);
+    --color-bg-navy-elevated: var(--color-navy-800);
+    --color-brand-primary: var(--color-primary);
+    --color-brand-primary-hover: var(--color-primary-hover);
+    --color-brand-accent: var(--color-accent);
+    --color-brand-accent-bright: var(--color-accent-bright);
+    --color-text-heading: var(--text-heading);
+    --color-text-body: var(--text-body);
+    --color-text-muted: var(--text-muted);
+    --color-border-metallic: var(--border-metallic);
+    --color-border-strong: var(--border-strong);
+    --color-border-navy: var(--color-navy-700);
   }
 
   body {
