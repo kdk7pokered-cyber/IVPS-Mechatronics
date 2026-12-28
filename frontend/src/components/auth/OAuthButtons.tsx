@@ -147,10 +147,10 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
           type="button"
           disabled={loadingProvider !== null || !providersStatus.loaded}
           onClick={() => handleStartOAuth('google')}
-          className={`w-full py-2.5 px-4 font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2.5 border ${
+          className={`w-full py-2.5 px-4 font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2.5 border ${
             providersStatus.googleConfigured
-              ? 'bg-white hover:bg-slate-100 text-slate-900 border-slate-200 cursor-pointer'
-              : 'bg-slate-900/80 text-slate-400 border-slate-800 hover:border-slate-700 cursor-not-allowed'
+              ? 'bg-white hover:bg-slate-50 text-slate-900 border-slate-300 hover:border-slate-400 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20'
+              : 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
           }`}
         >
           <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
@@ -198,19 +198,19 @@ export const OAuthButtons: React.FC<OAuthButtonsProps> = ({
       </div>
 
       {configError && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <span>{configError}</span>
         </div>
       )}
 
       {showDividers && (
         <div className="flex items-center gap-3 pt-1">
-          <div className="flex-1 h-px bg-slate-800" />
+          <div className="flex-1 h-px bg-slate-200" />
           <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
             or continue with email
           </span>
-          <div className="flex-1 h-px bg-slate-800" />
+          <div className="flex-1 h-px bg-slate-200" />
         </div>
       )}
 

@@ -61,10 +61,10 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
         <div className="relative w-14 h-14 mx-auto">
-          <div className="absolute inset-0 rounded-full border-4 border-slate-800" />
-          <div className="absolute inset-0 rounded-full border-4 border-amber-500 border-t-transparent animate-spin" />
+          <div className="absolute inset-0 rounded-full border-4 border-slate-200" />
+          <div className="absolute inset-0 rounded-full border-4 border-[#1D4ED8] border-t-transparent animate-spin" />
         </div>
-        <p className="font-mono text-slate-400 text-xs">Loading machine technical dossier...</p>
+        <p className="font-mono text-slate-600 text-xs">Loading machine technical dossier...</p>
       </div>
     );
   }
@@ -72,11 +72,11 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
   if (!machine) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="font-display text-2xl font-bold text-white">Machine Profile Not Found</h2>
-        <p className="text-xs text-slate-400">The listing may have been sold or removed by the broker.</p>
+        <h2 className="font-display text-2xl font-bold text-[#0F172A]">Machine Profile Not Found</h2>
+        <p className="text-xs text-slate-600">The listing may have been sold or removed by the broker.</p>
         <button
           onClick={() => onNavigate('new-machines')}
-          className="px-5 py-2.5 bg-amber-500 text-slate-950 rounded-xl text-xs font-bold"
+          className="px-5 py-2.5 bg-[#1D4ED8] text-white rounded-xl text-xs font-bold"
         >
           Return to Marketplace
         </button>
@@ -103,7 +103,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <button
         onClick={() => onNavigate(machine.listing_type === 'new' ? 'new-machines' : 'used-machines')}
-        className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-400 font-semibold transition group"
+        className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#1D4ED8] font-semibold transition group"
       >
         <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
         <span>Back to {machine.listing_type === 'new' ? 'New Machines' : 'Second-Hand Machines'}</span>
@@ -111,40 +111,40 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
       {/* Top Header */}
       <Reveal>
-        <div className="titanium-panel rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="surface-card rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold text-xs uppercase tracking-wide border border-amber-500/30">
+              <span className="px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1D4ED8] font-bold text-xs uppercase tracking-wide border border-blue-200">
                 {machine.category}
               </span>
               {machine.listing_type === 'new' ? (
-                <span className="px-2.5 py-0.5 rounded-md bg-emerald-400 text-slate-950 font-black text-xs uppercase">
+                <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white font-black text-xs uppercase">
                   NEW MACHINE
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-bold text-xs border border-cyan-500/30">
+                <span className="px-2.5 py-0.5 rounded-md bg-sky-50 text-[#0284C7] font-bold text-xs border border-sky-200">
                   Grade: {machine.condition}
                 </span>
               )}
-              <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
+              <span className="text-xs font-mono text-slate-600 flex items-center gap-1">
                 <Eye className="w-3.5 h-3.5 text-slate-500" />
                 {machine.views_count} views
               </span>
             </div>
 
-            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight">
+            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black text-[#0F172A] leading-tight">
               {machine.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-1">
-              <span>OEM: <strong className="text-white">{machine.manufacturer}</strong></span>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 pt-1">
+              <span>OEM: <strong className="text-[#0F172A]">{machine.manufacturer}</strong></span>
               <span className="text-slate-700">•</span>
-              <span>Model: <strong className="text-white font-mono">{machine.model}</strong></span>
+              <span>Model: <strong className="text-[#0F172A] font-mono">{machine.model}</strong></span>
               <span className="text-slate-700">•</span>
-              <span>Year: <strong className="text-white font-mono">{machine.year}</strong></span>
+              <span>Year: <strong className="text-[#0F172A] font-mono">{machine.year}</strong></span>
               <span className="text-slate-700">•</span>
-              <span className="flex items-center gap-1 text-slate-300">
-                <MapPin className="w-3.5 h-3.5 text-amber-400" />
+              <span className="flex items-center gap-1 text-slate-700">
+                <MapPin className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 {machine.city}, {machine.state}, {machine.country}
               </span>
             </div>
@@ -152,11 +152,11 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
           <div className="lg:text-right space-y-3 flex-shrink-0">
             <div>
-              <div className="text-xs text-slate-400">
+              <div className="text-xs text-slate-600">
                 Asking Price{' '}
-                {machine.negotiable && <span className="text-amber-400 font-semibold">(Negotiable)</span>}
+                {machine.negotiable && <span className="text-[#1D4ED8] font-semibold">(Negotiable)</span>}
               </div>
-              <div className="font-mono text-3xl font-black text-amber-400">
+              <div className="font-mono text-3xl font-black text-[#1D4ED8]">
                 ₹{machine.price.toLocaleString('en-IN')}
               </div>
             </div>
@@ -168,7 +168,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                 className={`p-2.5 rounded-xl border transition ${
                   saved
                     ? 'bg-rose-500 text-white border-rose-400'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                    : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:text-white hover:border-slate-300'
                 }`}
                 title={saved ? 'Remove from wishlist' : 'Save to wishlist'}
               >
@@ -180,8 +180,8 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                 onClick={() => addToCompare(machine as any)}
                 className={`p-2.5 rounded-xl border transition ${
                   compared
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                    ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] font-bold'
+                    : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:text-white hover:border-slate-300'
                 }`}
                 title="Add to compare matrix"
               >
@@ -191,9 +191,9 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
               <motion.button
                 whileTap={{ scale: 0.96 }}
                 onClick={() => setEnquiryModalOpen(true)}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs transition"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1528] hover:bg-[#1D4ED8] border border-slate-300 text-white font-bold text-xs transition"
               >
-                <MessageSquare className="w-4 h-4 text-amber-400" />
+                <MessageSquare className="w-4 h-4 text-[#1D4ED8]" />
                 Send Enquiry
               </motion.button>
             </div>
@@ -205,8 +205,8 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
         {/* Left Column */}
         <div className="lg:col-span-2 space-y-8">
           {/* Interactive Gallery + Lightbox Trigger */}
-          <div className="titanium-panel rounded-3xl p-4 sm:p-6 space-y-4">
-            <div className="relative h-80 sm:h-96 w-full rounded-2xl overflow-hidden bg-slate-950">
+          <div className="surface-card rounded-3xl p-4 sm:p-6 space-y-4">
+            <div className="relative h-80 sm:h-96 w-full rounded-2xl overflow-hidden bg-[#F8FAFC]">
               <AnimatePresence mode="wait">
                 <motion.img
                   key={images[activeImageIndex]}
@@ -226,14 +226,14 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
               <div className="absolute bottom-3 right-3 flex items-center gap-2">
                 <button
                   onClick={() => setIsZoomed(!isZoomed)}
-                  className="p-2.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-white transition"
+                  className="p-2.5 rounded-xl bg-[#F8FAFC] backdrop-blur-md border border-slate-200 text-slate-700 hover:text-white transition"
                   title="Toggle Zoom"
                 >
                   <ZoomIn className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setLightboxOpen(true)}
-                  className="p-2.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-800 text-slate-300 hover:text-amber-400 transition"
+                  className="p-2.5 rounded-xl bg-[#F8FAFC] backdrop-blur-md border border-slate-200 text-slate-700 hover:text-[#1D4ED8] transition"
                   title="Open Fullscreen Lightbox"
                 >
                   <Maximize2 className="w-4 h-4" />
@@ -252,8 +252,8 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                     }}
                     className={`relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border-2 transition ${
                       activeImageIndex === idx
-                        ? 'border-amber-500 shadow-md shadow-amber-500/20'
-                        : 'border-slate-800 opacity-60 hover:opacity-100'
+                        ? 'border-[#1D4ED8] shadow-md shadow-blue-900/20'
+                        : 'border-slate-200 opacity-60 hover:opacity-100'
                     }`}
                   >
                     <img src={img} alt="Thumbnail" className="w-full h-full object-cover" />
@@ -265,44 +265,44 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
           {/* Technical Specifications */}
           <Reveal>
-            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
-              <div className="flex items-center gap-2 pb-4 border-b border-slate-800/80">
-                <ShieldCheck className="w-5 h-5 text-amber-400" />
-                <h2 className="font-display text-xl font-bold text-white">Technical Specifications</h2>
+            <div className="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+              <div className="flex items-center gap-2 pb-4 border-b border-slate-200">
+                <ShieldCheck className="w-5 h-5 text-[#1D4ED8]" />
+                <h2 className="font-display text-xl font-bold text-[#0F172A]">Technical Specifications</h2>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <tbody>
-                    <tr className="border-b border-slate-800/80">
-                      <th className="py-3 px-4 font-semibold text-slate-400 w-1/3 bg-slate-950/50">
+                    <tr className="border-b border-slate-200">
+                      <th className="py-3 px-4 font-semibold text-slate-600 w-1/3 bg-[#F3F6FA]">
                         Marketplace Category
                       </th>
-                      <td className="py-3 px-4 text-white font-medium capitalize">
+                      <td className="py-3 px-4 text-[#0F172A] font-medium capitalize">
                         {machine.listing_type.replace('_', ' ')}
                       </td>
                     </tr>
-                    <tr className="border-b border-slate-800/80">
-                      <th className="py-3 px-4 font-semibold text-slate-400 bg-slate-950/50">Condition</th>
-                      <td className="py-3 px-4 text-white font-medium">{machine.condition}</td>
+                    <tr className="border-b border-slate-200">
+                      <th className="py-3 px-4 font-semibold text-slate-600 bg-[#F3F6FA]">Condition</th>
+                      <td className="py-3 px-4 text-[#0F172A] font-medium">{machine.condition}</td>
                     </tr>
-                    <tr className="border-b border-slate-800/80">
-                      <th className="py-3 px-4 font-semibold text-slate-400 bg-slate-950/50">Operating Usage</th>
-                      <td className="py-3 px-4 text-white font-mono font-medium">
+                    <tr className="border-b border-slate-200">
+                      <th className="py-3 px-4 font-semibold text-slate-600 bg-[#F3F6FA]">Operating Usage</th>
+                      <td className="py-3 px-4 text-[#0F172A] font-mono font-medium">
                         {machine.listing_type === 'new'
                           ? '0 Hours (Brand New)'
                           : `${machine.usage_hours.toLocaleString()} Hours`}
                       </td>
                     </tr>
-                    <tr className="border-b border-slate-800/80">
-                      <th className="py-3 px-4 font-semibold text-slate-400 bg-slate-950/50">Availability</th>
-                      <td className="py-3 px-4 text-emerald-400 font-semibold">{machine.availability}</td>
+                    <tr className="border-b border-slate-200">
+                      <th className="py-3 px-4 font-semibold text-slate-600 bg-[#F3F6FA]">Availability</th>
+                      <td className="py-3 px-4 text-emerald-700 font-semibold">{machine.availability}</td>
                     </tr>
 
                     {Object.entries(machine.specifications || {}).map(([key, value]) => (
-                      <tr key={key} className="border-b border-slate-800/80 hover:bg-white/[0.02] transition">
-                        <th className="py-3 px-4 font-semibold text-slate-400 bg-slate-950/50">{key}</th>
-                        <td className="py-3 px-4 text-amber-300 font-mono font-medium">{String(value)}</td>
+                      <tr key={key} className="border-b border-slate-200 hover:bg-white/[0.02] transition">
+                        <th className="py-3 px-4 font-semibold text-slate-600 bg-[#F3F6FA]">{key}</th>
+                        <td className="py-3 px-4 text-[#1D4ED8] font-mono font-medium">{String(value)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -313,38 +313,38 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
           {/* Biography */}
           <Reveal>
-            <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
-              <h2 className="font-display text-xl font-bold text-white border-b border-slate-800/80 pb-4">
+            <div className="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+              <h2 className="font-display text-xl font-bold text-[#0F172A] border-b border-slate-200 pb-4">
                 Machine Biography & Technical Overview
               </h2>
 
-              <div className="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
                 <p>{machine.description}</p>
 
                 {machine.history && (
-                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-amber-400">
+                  <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D4ED8]">
                       Operating History & Past Applications
                     </h4>
-                    <p className="text-xs text-slate-300">{machine.history}</p>
+                    <p className="text-xs text-slate-700">{machine.history}</p>
                   </div>
                 )}
 
                 {machine.service_history && (
-                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-amber-400">
+                  <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D4ED8]">
                       Maintenance Logs & Inspections
                     </h4>
-                    <p className="text-xs text-slate-300">{machine.service_history}</p>
+                    <p className="text-xs text-slate-700">{machine.service_history}</p>
                   </div>
                 )}
 
                 {machine.included_accessories && (
-                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-amber-400">
+                  <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#1D4ED8]">
                       Included Tooling & Accessories
                     </h4>
-                    <p className="text-xs text-slate-300">{machine.included_accessories}</p>
+                    <p className="text-xs text-slate-700">{machine.included_accessories}</p>
                   </div>
                 )}
               </div>
@@ -354,16 +354,16 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
         {/* Right Column: Protected Broker Contact */}
         <div className="space-y-6">
-          <div className="titanium-panel border-2 border-slate-800/90 rounded-3xl p-6 space-y-6 relative overflow-hidden sticky top-24">
+          <div className="surface-card border-2 border-slate-200/90 rounded-3xl p-6 space-y-6 relative overflow-hidden sticky top-24">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-mono font-black text-slate-300 uppercase tracking-wider">
+              <div className="text-xs font-mono font-black text-slate-700 uppercase tracking-wider">
                 Broker Contact
               </div>
               <span
                 className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${
                   machine.is_contact_unlocked
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                    : 'bg-blue-50 text-[#1D4ED8] border-blue-300'
                 }`}
               >
                 {machine.is_contact_unlocked ? '✓ Unlocked' : '🔒 Locked'}
@@ -378,15 +378,15 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                   animate={{ opacity: 1, y: 0 }}
                   className="space-y-4"
                 >
-                  <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 space-y-2">
-                    <div className="flex items-center gap-2 text-emerald-400 text-xs font-black">
+                  <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                    <div className="flex items-center gap-2 text-emerald-700 text-xs font-black">
                       <CheckCircle2 className="w-4 h-4" />
                       <span>✓ Broker Contact Unlocked</span>
                     </div>
-                    <div className="font-display text-lg font-black text-white">
+                    <div className="font-display text-lg font-black text-[#0F172A]">
                       {machine.unlocked_contact.broker_name}
                     </div>
-                    <div className="text-xs text-slate-300 font-medium">
+                    <div className="text-xs text-slate-700 font-medium">
                       {machine.unlocked_contact.company || 'Certified Machinery Broker'}
                     </div>
                   </div>
@@ -395,7 +395,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                     {machine.unlocked_contact.phone && (
                       <a
                         href={`tel:${machine.unlocked_contact.phone}`}
-                        className="py-3 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20"
+                        className="py-3 px-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-black text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-blue-900/20"
                       >
                         <Phone className="w-4 h-4" />
                         <span>Call Broker</span>
@@ -415,27 +415,27 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                     )}
                   </div>
 
-                  <div className="space-y-2.5 text-xs pt-2 border-t border-slate-800">
+                  <div className="space-y-2.5 text-xs pt-2 border-t border-slate-200">
                     {machine.unlocked_contact.phone && (
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/90 border border-slate-800">
-                        <span className="text-slate-400 flex items-center gap-2">
-                          <Phone className="w-4 h-4 text-amber-400" /> Phone:
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                        <span className="text-slate-600 flex items-center gap-2">
+                          <Phone className="w-4 h-4 text-[#1D4ED8]" /> Phone:
                         </span>
                         <div className="flex items-center gap-2">
                           <a
                             href={`tel:${machine.unlocked_contact.phone}`}
-                            className="font-mono font-bold text-white hover:text-amber-400"
+                            className="font-mono font-bold text-[#0F172A] hover:text-[#1D4ED8]"
                           >
                             {machine.unlocked_contact.phone}
                           </a>
                           <button
                             type="button"
                             onClick={() => handleCopy('Phone', machine.unlocked_contact!.phone!)}
-                            className="text-slate-500 hover:text-amber-400 transition"
+                            className="text-slate-500 hover:text-[#1D4ED8] transition"
                             title="Copy phone number"
                           >
                             {copiedField === 'Phone' ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-emerald-700" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -445,25 +445,25 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                     )}
 
                     {machine.unlocked_contact.email && (
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/90 border border-slate-800">
-                        <span className="text-slate-400 flex items-center gap-2">
-                          <Mail className="w-4 h-4 text-amber-400" /> Email:
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                        <span className="text-slate-600 flex items-center gap-2">
+                          <Mail className="w-4 h-4 text-[#1D4ED8]" /> Email:
                         </span>
                         <div className="flex items-center gap-2">
                           <a
                             href={`mailto:${machine.unlocked_contact.email}`}
-                            className="font-mono text-white hover:text-amber-400 truncate max-w-[140px]"
+                            className="font-mono text-[#0F172A] hover:text-[#1D4ED8] truncate max-w-[140px]"
                           >
                             {machine.unlocked_contact.email}
                           </a>
                           <button
                             type="button"
                             onClick={() => handleCopy('Email', machine.unlocked_contact!.email!)}
-                            className="text-slate-500 hover:text-amber-400 transition"
+                            className="text-slate-500 hover:text-[#1D4ED8] transition"
                             title="Copy email"
                           >
                             {copiedField === 'Email' ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-emerald-700" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -472,7 +472,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                       </div>
                     )}
 
-                    <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-300">
+                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-slate-700">
                       <span className="text-slate-500 block text-[10px] font-mono uppercase font-bold mb-1">
                         Inspection Plant Address
                       </span>
@@ -485,19 +485,19 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                 </motion.div>
               ) : (
                 <motion.div key="locked" className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
-                    <div className="flex items-center gap-2 text-amber-400 font-bold text-xs">
+                  <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">
+                    <div className="flex items-center gap-2 text-[#1D4ED8] font-bold text-xs">
                       <Lock className="w-4 h-4" />
                       <span>Contact Locked</span>
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-700 leading-relaxed">
                       Pay the contact access fee to get the broker's contact details.
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs">
-                    <span className="text-slate-300 font-bold">Contact Unlock Fee:</span>
-                    <span className="font-mono text-xl font-black text-amber-400">
+                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 flex items-center justify-between text-xs">
+                    <span className="text-slate-700 font-bold">Contact Unlock Fee:</span>
+                    <span className="font-mono text-xl font-black text-[#1D4ED8]">
                       ₹{unlockFee.toFixed(0)}
                     </span>
                   </div>
@@ -510,7 +510,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                         setUnlockModalOpen(true);
                       }
                     }}
-                    className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-xl shadow-amber-500/20 transition flex items-center justify-center gap-2 group"
+                    className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white font-black text-xs shadow-xl shadow-blue-900/20 transition flex items-center justify-center gap-2 group"
                   >
                     <Unlock className="w-4 h-4 group-hover:scale-110 transition-transform" />
                     <span>Pay ₹{unlockFee.toFixed(0)} & Get Broker Contact</span>
@@ -523,17 +523,17 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
               )}
             </AnimatePresence>
 
-            <div className="pt-4 border-t border-slate-800/80 space-y-4">
+            <div className="pt-4 border-t border-slate-200 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 font-black flex items-center justify-center text-base">
+                <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-[#1D4ED8] font-black flex items-center justify-center text-base">
                   {machine.broker_name.charAt(0)}
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-white flex items-center gap-1.5">
+                  <div className="text-sm font-bold text-[#0F172A] flex items-center gap-1.5">
                     <span>{machine.broker_name}</span>
-                    {machine.broker_verified && <ShieldCheck className="w-4 h-4 text-emerald-400" />}
+                    {machine.broker_verified && <ShieldCheck className="w-4 h-4 text-emerald-700" />}
                   </div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-slate-600">
                     {machine.broker_company || 'Certified Industrial Broker'}
                   </div>
                 </div>
@@ -541,9 +541,9 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
 
               <button
                 onClick={() => setEnquiryModalOpen(true)}
-                className="w-full py-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 text-slate-200 hover:text-white font-bold text-xs transition flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl bg-[#F8FAFC] border border-slate-200 hover:border-blue-300 text-slate-800 hover:text-white font-bold text-xs transition flex items-center justify-center gap-2"
               >
-                <MessageSquare className="w-4 h-4 text-amber-400" />
+                <MessageSquare className="w-4 h-4 text-[#1D4ED8]" />
                 <span>Send Quotation Request (RFQ)</span>
               </button>
             </div>
@@ -563,7 +563,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
           >
             <button
               onClick={() => setLightboxOpen(false)}
-              className="absolute top-5 right-5 p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white hover:text-amber-400 transition"
+              className="absolute top-5 right-5 p-2.5 rounded-xl bg-[#F3F6FA] border border-slate-300 text-[#0F172A] hover:text-[#1D4ED8] transition"
             >
               <X className="w-5 h-5" />
             </button>
@@ -575,7 +575,7 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
               {images.length > 1 && (
                 <button
                   onClick={() => setActiveImageIndex((i) => (i - 1 + images.length) % images.length)}
-                  className="p-3 rounded-full bg-slate-900/90 border border-slate-700 text-white hover:border-amber-400 transition"
+                  className="p-3 rounded-full bg-white border border-slate-300 text-[#0F172A] hover:border-[#1D4ED8] transition"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -587,13 +587,13 @@ export const MachineDetailPage: React.FC<MachineDetailPageProps> = ({ machineId,
                 animate={{ opacity: 1, scale: 1 }}
                 src={images[activeImageIndex]}
                 alt={machine.title}
-                className="max-h-[82vh] rounded-2xl object-contain shadow-2xl border border-slate-800"
+                className="max-h-[82vh] rounded-2xl object-contain shadow-2xl border border-slate-200"
               />
 
               {images.length > 1 && (
                 <button
                   onClick={() => setActiveImageIndex((i) => (i + 1) % images.length)}
-                  className="p-3 rounded-full bg-slate-900/90 border border-slate-700 text-white hover:border-amber-400 transition"
+                  className="p-3 rounded-full bg-white border border-slate-300 text-[#0F172A] hover:border-[#1D4ED8] transition"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>

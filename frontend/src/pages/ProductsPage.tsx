@@ -68,12 +68,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ initialFilters, onNa
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Top Header */}
-      <div className="relative rounded-3xl industrial-gradient-hero border border-slate-800/80 p-7 sm:p-10 overflow-hidden shadow-xl">
+      {/* Top Header — Deep Midnight Navy */}
+      <div className="relative rounded-3xl industrial-gradient-hero border border-[#1E3356] p-7 sm:p-10 overflow-hidden shadow-xl">
         <BlueprintBackdrop />
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono font-bold uppercase">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-mono font-bold uppercase">
               <Boxes className="w-3.5 h-3.5" />
               Complete Machinery Catalog
             </div>
@@ -98,8 +98,8 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ initialFilters, onNa
                   onClick={() => setFilters((prev) => ({ ...prev, listing_type: seg.type, page: 1 }))}
                   className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
                     active
-                      ? 'bg-amber-500 text-slate-950 border-amber-400'
-                      : 'bg-slate-950/80 text-slate-300 border-slate-800 hover:border-slate-700'
+                      ? 'bg-[#2563EB] text-white border-sky-400/50'
+                      : 'bg-[#13223D] text-slate-200 border-[#23375A] hover:border-sky-400/40'
                   }`}
                 >
                   {seg.label}
@@ -122,27 +122,27 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ initialFilters, onNa
         </div>
 
         <div className="lg:col-span-3 space-y-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 titanium-panel p-4 rounded-2xl">
-            <div className="text-xs text-slate-400 font-medium">
-              Showing <strong className="text-white font-mono">{machines.length}</strong> of{' '}
-              <strong className="text-amber-400 font-mono">{total}</strong> verified machines
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 surface-card p-4 rounded-2xl">
+            <div className="text-xs text-slate-600 font-medium">
+              Showing <strong className="text-[#0F172A] font-mono">{machines.length}</strong> of{' '}
+              <strong className="text-[#1D4ED8] font-mono">{total}</strong> verified machines
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
               <button
                 onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-                className="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
+                className="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl btn-secondary text-xs font-bold"
               >
-                <SlidersHorizontal className="w-4 h-4 text-amber-400" />
+                <SlidersHorizontal className="w-4 h-4 text-[#1D4ED8]" />
                 Filters
               </button>
 
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" />
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 <select
                   value={filters.sort_by || 'newest'}
                   onChange={(e) => setFilters((prev) => ({ ...prev, sort_by: e.target.value, page: 1 }))}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-amber-500"
+                  className="input-field rounded-xl px-3 py-2 text-xs"
                 >
                   <option value="newest">Recently Listed</option>
                   <option value="price_asc">Price: Low to High</option>
@@ -181,18 +181,18 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ initialFilters, onNa
           {isLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map((idx) => (
-                <div key={idx} className="h-88 rounded-2xl bg-slate-900 border border-slate-800 shimmer-surface" />
+                <div key={idx} className="h-88 rounded-2xl border border-slate-200 shimmer-surface" />
               ))}
             </div>
           ) : machines.length === 0 ? (
-            <div className="text-center py-16 titanium-panel rounded-3xl p-8">
-              <h3 className="font-display text-lg font-bold text-white">No Machinery Matches Your Filters</h3>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+            <div className="text-center py-16 surface-card rounded-3xl p-8">
+              <h3 className="font-display text-lg font-bold text-[#0F172A]">No Machinery Matches Your Filters</h3>
+              <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto">
                 Try clearing some filters or adjusting your price, year, or location criteria.
               </p>
               <button
                 onClick={() => setFilters({ page: 1, page_size: 9, sort_by: 'newest' })}
-                className="mt-4 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold"
+                className="mt-4 px-5 py-2.5 rounded-xl btn-primary text-xs font-bold"
               >
                 Reset Filters
               </button>
@@ -212,17 +212,17 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ initialFilters, onNa
               <button
                 disabled={filters.page === 1}
                 onClick={() => handlePageChange((filters.page || 1) - 1)}
-                className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white disabled:opacity-40 transition"
+                className="p-2.5 rounded-xl btn-secondary disabled:opacity-40 transition"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
-              <span className="text-xs font-mono text-slate-400 px-4">
-                Page <strong className="text-white">{filters.page}</strong> / <strong className="text-white">{totalPages}</strong>
+              <span className="text-xs font-mono text-slate-600 px-4">
+                Page <strong className="text-[#0F172A]">{filters.page}</strong> / <strong className="text-[#0F172A]">{totalPages}</strong>
               </span>
               <button
                 disabled={filters.page === totalPages}
                 onClick={() => handlePageChange((filters.page || 1) + 1)}
-                className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white disabled:opacity-40 transition"
+                className="p-2.5 rounded-xl btn-secondary disabled:opacity-40 transition"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

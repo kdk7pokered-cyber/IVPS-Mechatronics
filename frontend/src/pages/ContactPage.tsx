@@ -53,79 +53,81 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-16 pb-16">
-      <section className="relative pt-14 pb-16 border-b border-slate-800/80 industrial-gradient-hero overflow-hidden">
+    <div className="space-y-14 pb-10">
+      <section className="relative pt-14 pb-16 border-b border-[#1E3356] industrial-gradient-hero overflow-hidden">
         <BlueprintBackdrop />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono font-bold uppercase tracking-wider">
-            <Mail className="w-3.5 h-3.5" />
-            Contact IVPS Mechatronics
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-4">
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-mono font-bold uppercase tracking-wider">
+              <Mail className="w-3.5 h-3.5" />
+              Contact IVPS Mechatronics
+            </div>
+            <h1 className="font-display text-3xl sm:text-5xl font-black text-white leading-tight">
+              Connect With Our Industrial Desk
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Reach out for machinery procurement advisory, certified broker onboarding, enterprise line liquidations, or technical support.
+            </p>
           </div>
-          <h1 className="font-display text-3xl sm:text-5xl font-black text-white leading-tight">
-            Connect With Our Industrial Desk
-          </h1>
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            Reach out for machinery procurement advisory, certified broker onboarding, enterprise line liquidations, or technical support.
-          </p>
         </div>
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Left Corporate Info */}
+        {/* Left Corporate Info — Deep Midnight Navy Card */}
         <Reveal className="lg:col-span-5 space-y-6">
-          <div className="titanium-panel rounded-3xl p-6 sm:p-8 space-y-6">
-            <h2 className="font-display text-xl font-bold text-white border-b border-slate-800/80 pb-4">
+          <div className="surface-dark-panel rounded-3xl p-6 sm:p-8 space-y-6 text-white">
+            <h2 className="font-display text-xl font-bold text-white border-b border-slate-700/70 pb-4">
               Corporate Office & Desk
             </h2>
 
             <div className="space-y-5 text-xs">
               <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+                  <MapPin className="w-5 h-5 text-sky-400" />
                 </div>
                 <div>
                   <div className="font-bold text-white text-sm">Headquarters</div>
-                  <p className="text-slate-400 mt-0.5 leading-relaxed">
+                  <p className="text-slate-300 mt-0.5 leading-relaxed">
                     IVPS Mechatronics Towers, Industrial Zone, Bhosari MIDC, Pune, Maharashtra 411026
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-                  <Phone className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+                  <Phone className="w-5 h-5 text-sky-400" />
                 </div>
                 <div>
                   <div className="font-bold text-white text-sm">Direct Telephone</div>
-                  <p className="text-slate-300 font-mono mt-0.5">+91 20 4589 7700</p>
-                  <p className="text-slate-400 font-mono">+91 98200 11223</p>
+                  <p className="text-slate-200 font-mono mt-0.5">+91 20 4589 7700</p>
+                  <p className="text-slate-300 font-mono">+91 98200 11223</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-                  <Mail className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+                  <Mail className="w-5 h-5 text-sky-400" />
                 </div>
                 <div>
                   <div className="font-bold text-white text-sm">Email Desk</div>
-                  <a href="mailto:contact@ivpsmechatronics.com" className="text-amber-400 font-mono mt-0.5 block hover:underline">
+                  <a href="mailto:contact@ivpsmechatronics.com" className="text-sky-300 font-mono mt-0.5 block hover:underline">
                     contact@ivpsmechatronics.com
                   </a>
                 </div>
               </div>
 
               <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
                   <Clock className="w-5 h-5 text-emerald-400" />
                 </div>
                 <div>
                   <div className="font-bold text-white text-sm">Operations Hours</div>
-                  <p className="text-slate-400 mt-0.5">Monday – Saturday, 09:00 AM – 07:00 PM IST</p>
+                  <p className="text-slate-300 mt-0.5">Monday – Saturday, 09:00 AM – 07:00 PM IST</p>
                 </div>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 text-[11px] text-slate-400 flex items-start gap-2.5">
+            <div className="p-4 rounded-2xl bg-[#060D1A]/80 border border-[#1E3356] text-[11px] text-slate-300 flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span>
                 All inquiries are stored directly in our operations database and reviewed by the IVPS Mechatronics desk.
@@ -134,41 +136,41 @@ export const ContactPage: React.FC = () => {
           </div>
         </Reveal>
 
-        {/* Right Contact Form */}
+        {/* Right Contact Form — Crisp White Surface */}
         <Reveal delay={0.1} className="lg:col-span-7">
-          <div className="titanium-panel rounded-3xl p-6 sm:p-8">
+          <div className="surface-card rounded-3xl p-6 sm:p-8">
             {submittedTicket ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="py-12 text-center space-y-4"
               >
-                <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 mx-auto flex items-center justify-center">
+                <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 mx-auto flex items-center justify-center">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h3 className="font-display text-2xl font-black text-white">Inquiry Received</h3>
-                <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">
-                  Your message has been logged under Reference <strong className="font-mono text-amber-400">#INQ-{submittedTicket}</strong>. Our industrial team will contact you shortly.
+                <h3 className="font-display text-2xl font-black text-[#0F172A]">Inquiry Received</h3>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+                  Your message has been logged under Reference <strong className="font-mono text-[#1D4ED8]">#INQ-{submittedTicket}</strong>. Our industrial team will contact you shortly.
                 </p>
                 <button
                   onClick={() => setSubmittedTicket(null)}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition"
+                  className="px-5 py-2.5 rounded-xl btn-primary font-bold text-xs transition"
                 >
                   Send Another Inquiry
                 </button>
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5 text-xs">
-                <div className="border-b border-slate-800/80 pb-4">
-                  <h2 className="font-display text-xl font-bold text-white">Send an Enquiry</h2>
-                  <p className="text-slate-400 mt-0.5">
+                <div className="border-b border-slate-200 pb-4">
+                  <h2 className="font-display text-xl font-bold text-[#0F172A]">Send an Enquiry</h2>
+                  <p className="text-slate-600 mt-0.5">
                     Fill in your project or equipment requirements below.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase mb-1.5">
+                    <label className="block font-mono font-bold text-slate-600 uppercase mb-1.5">
                       Full Name *
                     </label>
                     <input
@@ -178,11 +180,11 @@ export const ContactPage: React.FC = () => {
                       placeholder="e.g. Rajesh Deshmukh"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5"
                     />
                   </div>
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase mb-1.5">
+                    <label className="block font-mono font-bold text-slate-600 uppercase mb-1.5">
                       Work Email *
                     </label>
                     <input
@@ -191,14 +193,14 @@ export const ContactPage: React.FC = () => {
                       placeholder="name@company.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase mb-1.5">
+                    <label className="block font-mono font-bold text-slate-600 uppercase mb-1.5">
                       Mobile / Phone
                     </label>
                     <input
@@ -206,11 +208,11 @@ export const ContactPage: React.FC = () => {
                       placeholder="+91 98200 00000"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none font-mono"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase mb-1.5">
+                    <label className="block font-mono font-bold text-slate-600 uppercase mb-1.5">
                       Company / Plant Name
                     </label>
                     <input
@@ -218,20 +220,20 @@ export const ContactPage: React.FC = () => {
                       placeholder="e.g. Precision Auto Components"
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase mb-1.5">
+                    <label className="block font-mono font-bold text-slate-600 uppercase mb-1.5">
                       Industry Sector
                     </label>
                     <select
                       value={industry}
                       onChange={(e) => setIndustry(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5"
                     >
                       <option>Precision CNC & Manufacturing</option>
                       <option>Automotive & Component Plants</option>
@@ -243,7 +245,7 @@ export const ContactPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase mb-1.5">
+                    <label className="block font-mono font-bold text-slate-600 uppercase mb-1.5">
                       Subject *
                     </label>
                     <input
@@ -253,13 +255,13 @@ export const ContactPage: React.FC = () => {
                       placeholder="e.g. 5-Axis VMC Sourcing Request"
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-mono font-bold text-slate-400 uppercase mb-1.5">
+                  <label className="block font-mono font-bold text-slate-600 uppercase mb-1.5">
                     Message / Specifications *
                   </label>
                   <textarea
@@ -269,14 +271,14 @@ export const ContactPage: React.FC = () => {
                     placeholder="Describe machine capacities, budget in INR, target plant location, or broker onboarding inquiry..."
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-2xl p-4 text-white focus:outline-none"
+                    className="w-full input-field rounded-2xl p-4"
                   />
                 </div>
 
                 <MagneticButton
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3.5 rounded-xl btn-primary font-bold text-xs shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
                   <span>{submitting ? 'Submitting Enquiry...' : 'Submit Enquiry'}</span>

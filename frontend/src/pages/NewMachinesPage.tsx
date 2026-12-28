@@ -63,11 +63,11 @@ export const NewMachinesPage: React.FC<NewMachinesPageProps> = ({ initialFilters
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Top Banner */}
-      <div className="relative rounded-3xl bg-gradient-to-r from-[#0c1322] via-[#0f172a] to-emerald-950/40 border border-emerald-500/30 p-7 sm:p-9 overflow-hidden shadow-xl">
+      {/* Top Banner — Deep Midnight Navy */}
+      <div className="relative rounded-3xl industrial-gradient-hero border border-[#1E3356] p-7 sm:p-9 overflow-hidden shadow-xl">
         <BlueprintBackdrop />
         <div className="relative z-10 max-w-2xl space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase">
             <Sparkles className="w-3.5 h-3.5" />
             Factory Fresh OEM Inventory
           </div>
@@ -92,27 +92,27 @@ export const NewMachinesPage: React.FC<NewMachinesPageProps> = ({ initialFilters
         </div>
 
         <div className="lg:col-span-3 space-y-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 glass-panel p-4 rounded-2xl">
-            <div className="text-xs text-slate-400 font-medium">
-              Showing <strong className="text-white font-mono">{machines.length}</strong> of{' '}
-              <strong className="text-amber-400 font-mono">{total}</strong> new machines
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 surface-card p-4 rounded-2xl">
+            <div className="text-xs text-slate-600 font-medium">
+              Showing <strong className="text-[#0F172A] font-mono">{machines.length}</strong> of{' '}
+              <strong className="text-[#1D4ED8] font-mono">{total}</strong> new machines
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
               <button
                 onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-                className="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
+                className="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl btn-secondary text-xs font-bold"
               >
-                <SlidersHorizontal className="w-4 h-4 text-amber-400" />
+                <SlidersHorizontal className="w-4 h-4 text-[#1D4ED8]" />
                 Filters
               </button>
 
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" />
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 <select
                   value={filters.sort_by || 'newest'}
                   onChange={(e) => handleSortChange(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-amber-500"
+                  className="input-field rounded-xl px-3 py-2 text-xs"
                 >
                   <option value="newest">Recently Listed</option>
                   <option value="price_asc">Price: Low to High</option>
@@ -151,18 +151,18 @@ export const NewMachinesPage: React.FC<NewMachinesPageProps> = ({ initialFilters
           {isLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map((idx) => (
-                <div key={idx} className="h-88 rounded-2xl bg-slate-900 border border-slate-800 shimmer-surface" />
+                <div key={idx} className="h-88 rounded-2xl border border-slate-200 shimmer-surface" />
               ))}
             </div>
           ) : machines.length === 0 ? (
-            <div className="text-center py-16 glass-panel rounded-3xl p-8">
-              <h3 className="font-display text-lg font-bold text-white">No New Machines Found</h3>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+            <div className="text-center py-16 surface-card rounded-3xl p-8">
+              <h3 className="font-display text-lg font-bold text-[#0F172A]">No New Machines Found</h3>
+              <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto">
                 No new machinery matches your active filter criteria. Try clearing some filters or searching for different keywords.
               </p>
               <button
                 onClick={() => setFilters({ listing_type: 'new', page: 1, page_size: 9, sort_by: 'newest' })}
-                className="mt-4 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold"
+                className="mt-4 px-5 py-2.5 rounded-xl btn-primary text-xs font-bold"
               >
                 Reset Filters
               </button>
@@ -182,17 +182,17 @@ export const NewMachinesPage: React.FC<NewMachinesPageProps> = ({ initialFilters
               <button
                 disabled={filters.page === 1}
                 onClick={() => handlePageChange((filters.page || 1) - 1)}
-                className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white disabled:opacity-40 transition"
+                className="p-2.5 rounded-xl btn-secondary disabled:opacity-40 transition"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
-              <span className="text-xs font-mono text-slate-400 px-4">
-                Page <strong className="text-white">{filters.page}</strong> / <strong className="text-white">{totalPages}</strong>
+              <span className="text-xs font-mono text-slate-600 px-4">
+                Page <strong className="text-[#0F172A]">{filters.page}</strong> / <strong className="text-[#0F172A]">{totalPages}</strong>
               </span>
               <button
                 disabled={filters.page === totalPages}
                 onClick={() => handlePageChange((filters.page || 1) + 1)}
-                className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white disabled:opacity-40 transition"
+                className="p-2.5 rounded-xl btn-secondary disabled:opacity-40 transition"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

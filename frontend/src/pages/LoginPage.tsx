@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import { OtpDigitPad } from '../components/auth/OtpDigitPad';
-import { BlueprintBackdrop, EASE_INDUSTRIAL, MagneticButton } from '../components/motion/MotionPrimitives';
+import { EASE_INDUSTRIAL, MagneticButton } from '../components/motion/MotionPrimitives';
 
 interface LoginPageProps {
   onNavigate: (view: string, params?: any) => void;
@@ -20,21 +20,21 @@ const DEMO_ACCOUNTS = [
     name: 'Sunil Patil',
     email: 'precision.machinery@dealer.com',
     pass: 'broker123',
-    badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+    badge: 'bg-blue-50 text-blue-700 border-blue-200'
   },
   {
     label: 'Heavy Broker',
     name: 'Vikramaditya Rao',
     email: 'apex.brokers@machinery.com',
     pass: 'broker123',
-    badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+    badge: 'bg-sky-50 text-sky-700 border-sky-200'
   },
   {
     label: 'Platform Admin',
     name: 'Rajesh Sharma',
     email: 'admin@ivpsmechatronics.com',
     pass: 'admin123',
-    badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+    badge: 'bg-slate-100 text-slate-800 border-slate-300'
   }
 ];
 
@@ -50,7 +50,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [showDemoPicker, setShowDemoPicker] = useState(false);
 
-  // Forgot / Reset Password State
   const [resetEmail, setResetEmail] = useState('');
   const [resetOtp, setResetOtp] = useState('');
   const [devResetOtp, setDevResetOtp] = useState<string | undefined>(undefined);
@@ -132,16 +131,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="min-h-[84vh] relative flex items-center justify-center px-4 py-12 overflow-hidden">
-      <BlueprintBackdrop />
-
+    <div className="min-h-[84vh] relative flex items-center justify-center px-4 py-12 bg-[#F3F6FA] blueprint-grid-light">
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: EASE_INDUSTRIAL }}
-        className="max-w-md w-full titanium-panel p-7 sm:p-8 rounded-3xl relative z-10 overflow-hidden"
+        transition={{ duration: 0.4, ease: EASE_INDUSTRIAL }}
+        className="max-w-md w-full surface-card p-7 sm:p-8 rounded-3xl relative z-10 overflow-hidden"
       >
-        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#0B1528] via-[#1D4ED8] to-[#0EA5E9]" />
 
         <AnimatePresence mode="wait">
           {mode === 'login' && (
@@ -154,41 +151,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             >
               {/* Header */}
               <div className="text-center space-y-2">
-                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center mx-auto text-amber-400 shadow-lg shadow-amber-500/10">
+                <div className="w-14 h-14 rounded-2xl bg-[#0B1528] border border-[#1E3356] flex items-center justify-center mx-auto text-sky-400 shadow-md">
                   <Cog className="w-7 h-7 gear-spin" />
                 </div>
-                <h2 className="font-display text-2xl font-black text-white">
+                <h2 className="font-display text-2xl font-black text-[#0F172A]">
                   Sign In to IVPS Mechatronics
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-600">
                   Access protected broker contacts, RFQs, and real-time inventory.
                 </p>
               </div>
 
-              {/* Unified OAuth (Google & Yahoo) */}
-              <OAuthButtons
-                onSuccess={() => onNavigate('dashboard')}
-                showDividers
-              />
+              {/* Real Google OAuth */}
+              <OAuthButtons onSuccess={() => onNavigate('dashboard')} showDividers />
 
               {/* Unverified Account Alert */}
               {unverifiedEmail && (
                 <motion.div
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2"
+                  className="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-2"
                 >
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+                  <div className="flex items-center gap-2 text-xs font-bold text-amber-800">
                     <KeyRound className="w-4 h-4" />
                     <span>Email Verification Required</span>
                   </div>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-amber-900/80">
                     Your account is pending 6-digit OTP activation.
                   </p>
                   <button
                     type="button"
                     onClick={() => onNavigate('register', { email: unverifiedEmail })}
-                    className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5"
+                    className="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5"
                   >
                     <span>Verify 6-Digit OTP</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -199,7 +193,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Work Email
                   </label>
                   <div className="relative">
@@ -209,15 +203,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                       placeholder="name@company.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-xs text-white focus:outline-none transition"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5 pl-9 text-xs"
                     />
-                    <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                    <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider">
                       Password
                     </label>
                     <button
@@ -226,7 +220,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                         setResetEmail(email);
                         setMode('forgot');
                       }}
-                      className="text-[11px] text-amber-400 hover:text-amber-300 font-semibold transition"
+                      className="text-[11px] text-[#1D4ED8] hover:text-blue-800 font-semibold transition"
                     >
                       Forgot password?
                     </button>
@@ -238,13 +232,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 pr-10 text-xs text-white focus:outline-none transition"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5 pl-9 pr-10 text-xs"
                     />
-                    <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 transition"
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 transition"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -255,22 +249,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 <MagneticButton
                   type="submit"
                   disabled={submitting || isLoading}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3 rounded-xl btn-primary font-bold text-xs shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <span>{submitting ? 'Authenticating...' : 'Sign In to Account'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </MagneticButton>
               </form>
 
-              {/* Interactive Instant Evaluation Access Drawer */}
+              {/* Evaluation Access Drawer */}
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => setShowDemoPicker(!showDemoPicker)}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-amber-500/35 text-[11px] font-mono text-slate-400 hover:text-amber-300 flex items-center justify-between transition"
+                  className="w-full py-2 px-3 rounded-xl bg-[#F8FAFC] border border-slate-200 hover:border-blue-300 text-[11px] font-mono text-slate-600 hover:text-[#1D4ED8] flex items-center justify-between transition"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#1D4ED8]" />
                     <span>Instant Role Access (Evaluation)</span>
                   </span>
                   <span>{showDemoPicker ? '▲' : '▼'}</span>
@@ -291,10 +285,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                             type="button"
                             disabled={submitting}
                             onClick={() => handleDemoLogin(acc.email, acc.pass)}
-                            className="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-500/40 flex items-center justify-between text-left transition group"
+                            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 hover:border-[#1D4ED8] flex items-center justify-between text-left transition group"
                           >
                             <div>
-                              <div className="text-xs font-bold text-white group-hover:text-amber-300 transition">
+                              <div className="text-xs font-bold text-[#0F172A] group-hover:text-[#1D4ED8] transition">
                                 {acc.name}
                               </div>
                               <div className="text-[10px] font-mono text-slate-500">{acc.email}</div>
@@ -310,18 +304,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 </AnimatePresence>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/80 text-[11px] text-slate-400 flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+              <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-[11px] text-slate-600 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#1D4ED8] flex-shrink-0 mt-0.5" />
                 <span>
                   Protected with encrypted JWT sessions, CSRF-safe OAuth state validation, and masked broker contacts.
                 </span>
               </div>
 
-              <div className="text-center text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+              <div className="text-center text-xs text-slate-600 pt-2 border-t border-slate-200">
                 New to IVPS Mechatronics?{' '}
                 <button
                   onClick={() => onNavigate('register')}
-                  className="text-amber-400 font-bold hover:underline"
+                  className="text-[#1D4ED8] font-bold hover:underline"
                 >
                   Create Buyer or Broker Account
                 </button>
@@ -340,25 +334,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setMode('login')}
-                className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-400 font-semibold transition"
+                className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#1D4ED8] font-semibold transition"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to Sign In
               </button>
 
               <div className="space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-[#1D4ED8]">
                   <KeyRound className="w-6 h-6" />
                 </div>
-                <h2 className="font-display text-2xl font-black text-white">Reset Your Password</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="font-display text-2xl font-black text-[#0F172A]">Reset Your Password</h2>
+                <p className="text-xs text-slate-600">
                   Enter your registered work email to receive a 6-digit password reset OTP.
                 </p>
               </div>
 
               <form onSubmit={handleForgotSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Registered Email
                   </label>
                   <div className="relative">
@@ -368,16 +362,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                       placeholder="name@company.com"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-xs text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5 pl-9 text-xs"
                     />
-                    <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   </div>
                 </div>
 
                 <MagneticButton
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3 rounded-xl btn-primary font-bold text-xs shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <span>{submitting ? 'Sending Reset OTP...' : 'Send 6-Digit Reset Code'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -397,33 +391,33 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setMode('forgot')}
-                className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-400 font-semibold transition"
+                className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#1D4ED8] font-semibold transition"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Change Email
               </button>
 
               <div className="text-center space-y-1.5">
-                <h2 className="font-display text-2xl font-black text-white">Enter Reset Code</h2>
-                <p className="text-xs text-slate-400">
-                  Dispatched to <strong className="text-amber-300 font-mono">{resetEmail}</strong>
+                <h2 className="font-display text-2xl font-black text-[#0F172A]">Enter Reset Code</h2>
+                <p className="text-xs text-slate-600">
+                  Dispatched to <strong className="text-[#1D4ED8] font-mono">{resetEmail}</strong>
                 </p>
               </div>
 
               {devResetOtp && (
-                <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs flex items-center justify-between">
+                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-xs flex items-center justify-between">
                   <div>
-                    <span className="font-mono text-[10px] uppercase text-amber-400 block">
+                    <span className="font-mono text-[10px] uppercase text-[#1D4ED8] block font-bold">
                       Reset OTP (Dev / Eval)
                     </span>
-                    <span className="font-mono font-black text-base text-white tracking-widest">
+                    <span className="font-mono font-black text-base text-[#0F172A] tracking-widest">
                       {devResetOtp}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setResetOtp(devResetOtp)}
-                    className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition"
+                    className="px-2.5 py-1 rounded-lg btn-primary font-bold text-xs transition"
                   >
                     Auto-Fill
                   </button>
@@ -442,7 +436,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
 
                 <div className="grid grid-cols-1 gap-3 pt-1">
                   <div>
-                    <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase mb-1">
                       New Password *
                     </label>
                     <input
@@ -452,11 +446,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                       placeholder="Min 6 characters"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase mb-1">
                       Confirm New Password *
                     </label>
                     <input
@@ -466,7 +460,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                       placeholder="Repeat new password"
                       value={confirmNewPassword}
                       onChange={(e) => setConfirmNewPassword(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2.5 text-xs"
                     />
                   </div>
                 </div>
@@ -474,7 +468,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 <MagneticButton
                   type="submit"
                   disabled={submitting || resetOtp.length !== 6}
-                  className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3 rounded-xl btn-primary font-bold text-xs shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{submitting ? 'Updating Password...' : 'Reset Password & Sign In'}</span>
@@ -483,7 +477,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => forgotPassword(resetEmail).then((r) => r.dev_otp && setDevResetOtp(r.dev_otp))}
-                  className="w-full text-center text-[11px] text-amber-400 hover:underline flex items-center justify-center gap-1"
+                  className="w-full text-center text-[11px] text-[#1D4ED8] hover:underline flex items-center justify-center gap-1 font-semibold"
                 >
                   <RefreshCw className="w-3 h-3" />
                   Resend Reset Code

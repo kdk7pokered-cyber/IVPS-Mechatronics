@@ -3,7 +3,6 @@ import { AlertTriangle, ArrowLeft, Cog, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { BlueprintBackdrop } from '../components/motion/MotionPrimitives';
 import { OAuthRoleModal, PendingOAuthUser } from '../components/auth/OAuthRoleModal';
 
 interface AuthCallbackPageProps {
@@ -91,26 +90,24 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
   }, []);
 
   return (
-    <div className="min-h-[82vh] relative flex items-center justify-center px-4 py-12 overflow-hidden">
-      <BlueprintBackdrop />
-
+    <div className="min-h-[82vh] relative flex items-center justify-center px-4 py-12 bg-[#F3F6FA] blueprint-grid-light">
       <div className="relative z-10 w-full max-w-md">
         {status === 'verifying' && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="titanium-panel p-8 rounded-3xl text-center space-y-4"
+            className="surface-card p-8 rounded-3xl text-center space-y-4"
           >
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center mx-auto text-amber-400">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center mx-auto text-[#1D4ED8]">
               <Cog className="w-7 h-7 animate-spin" />
             </div>
-            <h1 className="font-display text-xl font-black text-white">
+            <h1 className="font-display text-xl font-black text-[#0F172A]">
               Verifying Google Authentication
             </h1>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Exchanging authorization code and validating your OpenID Connect tokens securely on the server...
             </p>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 font-semibold">
               <ShieldCheck className="w-3.5 h-3.5" />
               Server-Side Token Verification
             </div>
@@ -136,19 +133,19 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="titanium-panel p-8 rounded-3xl text-center space-y-5"
+            className="surface-card p-8 rounded-3xl text-center space-y-5"
           >
-            <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center mx-auto text-rose-400">
+            <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center mx-auto text-rose-600">
               <AlertTriangle className="w-7 h-7" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="font-display text-xl font-black text-white">Authentication Interrupted</h1>
-              <p className="text-xs text-slate-300 leading-relaxed">{errorMessage}</p>
+              <h1 className="font-display text-xl font-black text-[#0F172A]">Authentication Interrupted</h1>
+              <p className="text-xs text-slate-600 leading-relaxed">{errorMessage}</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('login')}
-              className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-xl btn-primary font-bold text-xs transition flex items-center justify-center gap-2"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Return to Sign In</span>

@@ -44,18 +44,18 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-              className={`pointer-events-auto relative overflow-hidden flex items-center justify-between p-4 rounded-2xl shadow-2xl border text-xs sm:text-sm backdrop-blur-xl ${
+              className={`pointer-events-auto relative overflow-hidden flex items-center justify-between p-4 rounded-2xl shadow-xl border text-xs sm:text-sm backdrop-blur-xl ${
                 toast.type === 'success'
-                  ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100 shadow-emerald-950/40'
+                  ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-50 shadow-emerald-950/30'
                   : toast.type === 'error'
-                  ? 'bg-rose-950/90 border-rose-500/40 text-rose-100 shadow-rose-950/40'
-                  : 'bg-slate-900/95 border-amber-500/40 text-slate-100 shadow-black/60'
+                  ? 'bg-rose-950/95 border-rose-500/40 text-rose-50 shadow-rose-950/30'
+                  : 'bg-[#0B1528]/95 border-sky-400/40 text-slate-100 shadow-slate-950/40'
               }`}
             >
               <div className="flex items-center gap-3 pr-2">
                 {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
                 {toast.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />}
-                {toast.type === 'info' && <Info className="w-5 h-5 text-amber-400 shrink-0" />}
+                {toast.type === 'info' && <Info className="w-5 h-5 text-sky-400 shrink-0" />}
                 <span className="font-medium leading-snug">{toast.message}</span>
               </div>
               <button
@@ -73,7 +73,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
                     ? 'bg-emerald-400'
                     : toast.type === 'error'
                     ? 'bg-rose-400'
-                    : 'bg-amber-400'
+                    : 'bg-sky-400'
                 }`}
               />
             </motion.div>

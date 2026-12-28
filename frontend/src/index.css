@@ -2,17 +2,46 @@
 
 @layer base {
   :root {
-    --color-industrial-amber: #f59e0b;
-    --color-industrial-copper: #fb923c;
-    --color-industrial-cyan: #22d3ee;
-    --color-industrial-dark: #05080e;
-    --color-industrial-surface: #0b111e;
-    --color-industrial-border: rgba(148, 163, 184, 0.14);
+    /* Brand & Structural Navy / Charcoal */
+    --color-navy-950: #060d1a;
+    --color-navy-900: #0b1528;
+    --color-navy-800: #13223d;
+    --color-navy-700: #1e3356;
+    --color-charcoal-900: #111827;
+    --color-charcoal-800: #1f2937;
+
+    /* Electric Blue & Cyan Industrial Accents */
+    --color-primary: #1d4ed8;
+    --color-primary-hover: #1e40af;
+    --color-accent: #0284c7;
+    --color-accent-bright: #38bdf8;
+    --color-focus-ring: rgba(37, 99, 235, 0.28);
+
+    /* Main & Alternating Surfaces */
+    --bg-main: #ffffff;
+    --bg-alt: #f3f6fa;
+    --surface-card: #ffffff;
+    --surface-subtle: #f8fafc;
+    --surface-muted: #e9eff7;
+    --surface-dark: #111f38;
+
+    /* Typography & Metallic Borders */
+    --text-heading: #0f172a;
+    --text-body: #334155;
+    --text-muted: #64748b;
+    --border-metallic: #d5dee9;
+    --border-strong: #b6c4d6;
+    --border-dark: rgba(148, 163, 184, 0.18);
+
+    /* Semantic Status Colors */
+    --color-success: #059669;
+    --color-warning: #d97706;
+    --color-error: #dc2626;
   }
 
   body {
-    background-color: #05080e;
-    color: #f1f5f9;
+    background-color: var(--bg-alt);
+    color: var(--text-heading);
     font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow-x: hidden;
   }
@@ -30,66 +59,114 @@
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #05080e;
+    background: var(--bg-alt);
   }
   ::-webkit-scrollbar-thumb {
-    background: #1e293b;
+    background: #b6c4d6;
     border-radius: 9999px;
-    border: 2px solid #05080e;
+    border: 2px solid var(--bg-alt);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #f59e0b;
+    background: var(--color-primary);
   }
 }
 
-/* Precision CNC Blueprint Grid */
+/* Precision Mechatronics Grids */
 .blueprint-grid {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
-.blueprint-grid-fine {
+.blueprint-grid-light {
   background-image:
-    linear-gradient(to right, rgba(245, 158, 11, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(245, 158, 11, 0.05) 1px, transparent 1px);
-  background-size: 16px 16px;
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
+/* Hero & Dark Architectural Sections */
 .industrial-gradient-hero {
   background:
-    radial-gradient(ellipse 75% 55% at 20% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 62%),
-    radial-gradient(ellipse 60% 50% at 88% 15%, rgba(34, 211, 238, 0.10) 0%, transparent 58%),
-    linear-gradient(180deg, #090f1d 0%, #05080e 100%);
+    radial-gradient(ellipse 65% 50% at 15% 0%, rgba(29, 78, 216, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 45% at 88% 12%, rgba(56, 189, 248, 0.14) 0%, transparent 58%),
+    linear-gradient(180deg, var(--color-navy-900) 0%, var(--color-navy-950) 100%);
 }
 
-.glass-panel {
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.84), rgba(7, 11, 20, 0.94));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-}
-
+/* Crisp Light Card Surface (Primary Content & Forms) */
+.surface-card,
+.glass-panel,
 .titanium-panel {
-  background: linear-gradient(155deg, rgba(19, 28, 46, 0.9) 0%, rgba(8, 12, 22, 0.96) 100%);
+  background: var(--surface-card);
+  border: 1px solid var(--border-metallic);
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+/* Dark Elevated Surface (Used selectively inside Deep Navy Sections) */
+.surface-dark-panel {
+  background: linear-gradient(160deg, rgba(19, 34, 61, 0.94) 0%, rgba(11, 21, 40, 0.98) 100%);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 50px -20px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 48px -20px rgba(6, 13, 26, 0.85);
 }
 
 .industrial-card {
-  background: linear-gradient(160deg, rgba(16, 24, 41, 0.9) 0%, rgba(8, 12, 22, 0.97) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.13);
-  transition: border-color 0.25s ease, box-shadow 0.3s ease;
+  background: var(--surface-card);
+  border: 1px solid var(--border-metallic);
+  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.07);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .industrial-card:hover {
-  border-color: rgba(245, 158, 11, 0.45);
+  border-color: rgba(29, 78, 216, 0.45);
   box-shadow:
-    0 22px 45px -16px rgba(0, 0, 0, 0.78),
-    0 0 30px -10px rgba(245, 158, 11, 0.22);
+    0 18px 36px -14px rgba(15, 23, 42, 0.14),
+    0 0 0 1px rgba(29, 78, 216, 0.12);
+}
+
+/* Accessible Primary & Secondary Button Utilities */
+.btn-primary {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  box-shadow: 0 10px 24px -8px rgba(29, 78, 216, 0.45);
+}
+.btn-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--color-focus-ring);
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: var(--text-heading);
+  border: 1px solid var(--border-metallic);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.btn-secondary:hover {
+  background-color: var(--bg-alt);
+  border-color: var(--border-strong);
+}
+
+/* Form Input Standard */
+.input-field {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-metallic);
+  color: var(--text-heading);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.input-field::placeholder {
+  color: var(--text-muted);
+}
+.input-field:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 /* Shimmer loading skeleton */
@@ -101,42 +178,15 @@
 .shimmer-surface {
   position: relative;
   overflow: hidden;
+  background-color: var(--surface-muted);
 }
 
 .shimmer-surface::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
-  animation: shimmerSlide 1.7s infinite;
-}
-
-/* Marquee animation */
-@keyframes marqueeScroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marqueeScroll 32s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-/* Scan line sweep */
-@keyframes scanBeam {
-  0% { transform: translateY(-100%); opacity: 0; }
-  20% { opacity: 0.5; }
-  80% { opacity: 0.5; }
-  100% { transform: translateY(420%); opacity: 0; }
-}
-
-.scan-beam {
-  animation: scanBeam 5.5s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: shimmerSlide 1.6s infinite;
 }
 
 .gear-spin {

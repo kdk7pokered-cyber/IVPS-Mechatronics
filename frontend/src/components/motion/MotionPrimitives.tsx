@@ -23,7 +23,7 @@ export const ScrollProgressLaser: React.FC = () => {
   return (
     <motion.div
       style={{ scaleX }}
-      className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-amber-500 via-amber-300 to-cyan-400 origin-left z-50 pointer-events-none shadow-[0_0_12px_rgba(245,158,11,0.75)]"
+      className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#1D4ED8] via-[#0EA5E9] to-[#38BDF8] origin-left z-50 pointer-events-none shadow-[0_0_10px_rgba(14,165,233,0.65)]"
     />
   );
 };
@@ -135,7 +135,7 @@ export const SpotlightTiltCard: React.FC<SpotlightTiltCardProps> = ({
   children,
   className = '',
   tiltMax = 5,
-  spotlightColor = 'rgba(245, 158, 11, 0.16)',
+  spotlightColor = 'rgba(29, 78, 216, 0.08)',
   onClick
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -296,22 +296,22 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
 export const BlueprintBackdrop: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-    <div className="absolute inset-0 blueprint-grid opacity-75" />
+    <div className="absolute inset-0 blueprint-grid opacity-65" />
     <motion.div
       animate={{
-        opacity: [0.22, 0.38, 0.22],
-        scale: [1, 1.07, 1]
+        opacity: [0.18, 0.3, 0.18],
+        scale: [1, 1.05, 1]
       }}
-      transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-      className="absolute -top-32 left-1/3 -translate-x-1/2 w-[780px] h-[360px] rounded-full bg-amber-500/12 blur-[120px]"
+      transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+      className="absolute -top-36 left-1/3 -translate-x-1/2 w-[740px] h-[340px] rounded-full bg-blue-600/15 blur-[120px]"
     />
     <motion.div
       animate={{
-        opacity: [0.14, 0.26, 0.14],
-        x: [0, 35, 0]
+        opacity: [0.12, 0.22, 0.12],
+        x: [0, 30, 0]
       }}
-      transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-      className="absolute top-20 right-[6%] w-[380px] h-[280px] rounded-full bg-cyan-500/12 blur-[110px]"
+      transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
+      className="absolute top-16 right-[8%] w-[360px] h-[260px] rounded-full bg-sky-400/12 blur-[110px]"
     />
   </div>
 );

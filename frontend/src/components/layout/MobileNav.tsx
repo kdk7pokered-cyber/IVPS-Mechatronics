@@ -23,13 +23,13 @@ const NavTab: React.FC<NavTabProps> = ({ view, currentView, onNavigate, icon, la
     <button
       onClick={() => onNavigate(view)}
       className={`relative flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl transition ${
-        active ? 'text-amber-400' : 'text-slate-400 hover:text-slate-200'
+        active ? 'text-sky-300' : 'text-slate-400 hover:text-slate-200'
       }`}
     >
       {active && (
         <motion.span
           layoutId="mobileNavIndicator"
-          className="absolute -top-1 w-6 h-0.5 rounded-full bg-amber-400"
+          className="absolute -top-1 w-6 h-0.5 rounded-full bg-sky-400"
         />
       )}
       {icon}
@@ -47,17 +47,17 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentView, onNavigate })
   const { wishlistIds } = useWishlist();
 
   return (
-    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#06090f]/95 backdrop-blur-xl border-t border-slate-800/90 flex items-center justify-around py-2 px-1 shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1528]/95 backdrop-blur-xl border-t border-[#1E3356] flex items-center justify-around py-2 px-1 shadow-[0_-10px_30px_rgba(6,13,26,0.5)]">
       <NavTab view="landing" currentView={currentView} onNavigate={onNavigate} icon={<Home className="w-5 h-5" />} label="Home" />
       <NavTab view="new-machines" currentView={currentView} onNavigate={onNavigate} icon={<Sparkles className="w-5 h-5" />} label="New" />
 
       <motion.button
         whileTap={{ scale: 0.9 }}
         onClick={() => onNavigate('sell')}
-        className="flex flex-col items-center -mt-6 bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-400 text-slate-950 p-3 rounded-2xl shadow-xl shadow-amber-500/30 border border-amber-300/40"
+        className="flex flex-col items-center -mt-6 bg-gradient-to-tr from-[#1D4ED8] via-[#2563EB] to-[#0EA5E9] text-white p-3 rounded-2xl shadow-xl shadow-blue-900/40 border border-sky-300/35"
       >
         <PlusCircle className="w-6 h-6" />
-        <span className="text-[9px] font-black text-slate-950 mt-0.5">SELL</span>
+        <span className="text-[9px] font-black text-white mt-0.5">SELL</span>
       </motion.button>
 
       <NavTab

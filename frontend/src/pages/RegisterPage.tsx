@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import { OtpDigitPad } from '../components/auth/OtpDigitPad';
-import { BlueprintBackdrop, EASE_INDUSTRIAL, MagneticButton } from '../components/motion/MotionPrimitives';
+import { EASE_INDUSTRIAL, MagneticButton } from '../components/motion/MotionPrimitives';
 
 interface RegisterPageProps {
   onNavigate: (view: string) => void;
@@ -16,7 +16,7 @@ interface RegisterPageProps {
 }
 
 function getPasswordStrength(pwd: string): { score: number; label: string; color: string } {
-  if (!pwd) return { score: 0, label: '', color: 'bg-slate-800' };
+  if (!pwd) return { score: 0, label: '', color: 'bg-slate-200' };
   let score = 0;
   if (pwd.length >= 6) score++;
   if (pwd.length >= 10) score++;
@@ -25,8 +25,8 @@ function getPasswordStrength(pwd: string): { score: number; label: string; color
 
   if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-rose-500' };
   if (score === 2) return { score: 2, label: 'Fair', color: 'bg-amber-500' };
-  if (score === 3) return { score: 3, label: 'Strong', color: 'bg-cyan-400' };
-  return { score: 4, label: 'Industrial Grade', color: 'bg-emerald-400' };
+  if (score === 3) return { score: 3, label: 'Strong', color: 'bg-sky-500' };
+  return { score: 4, label: 'Industrial Grade', color: 'bg-emerald-600' };
 }
 
 export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialEmail = '' }) => {
@@ -139,16 +139,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
   };
 
   return (
-    <div className="min-h-[86vh] relative flex items-center justify-center px-4 py-12 overflow-hidden">
-      <BlueprintBackdrop />
-
+    <div className="min-h-[86vh] relative flex items-center justify-center px-4 py-12 bg-[#F3F6FA] blueprint-grid-light">
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: EASE_INDUSTRIAL }}
-        className="max-w-lg w-full titanium-panel p-7 sm:p-8 rounded-3xl relative z-10 overflow-hidden"
+        transition={{ duration: 0.4, ease: EASE_INDUSTRIAL }}
+        className="max-w-lg w-full surface-card p-7 sm:p-8 rounded-3xl relative z-10 overflow-hidden"
       >
-        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#0B1528] via-[#1D4ED8] to-[#0EA5E9]" />
 
         <AnimatePresence mode="wait">
           {step === 'form' ? (
@@ -160,18 +158,18 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
               className="space-y-5"
             >
               <div className="text-center space-y-2">
-                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center mx-auto text-amber-400">
+                <div className="w-14 h-14 rounded-2xl bg-[#0B1528] border border-[#1E3356] flex items-center justify-center mx-auto text-sky-400 shadow-md">
                   <Cog className="w-7 h-7 gear-spin" />
                 </div>
-                <h2 className="font-display text-2xl font-black text-white">Create Commercial Account</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="font-display text-2xl font-black text-[#0F172A]">Create Commercial Account</h2>
+                <p className="text-xs text-slate-600">
                   Join IVPS Mechatronics — India's B2B Heavy Machinery Exchange
                 </p>
               </div>
 
-              {/* Animated Role Selector */}
+              {/* Role Selector */}
               <div className="space-y-2">
-                <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider">
                   Select Your Role
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -180,13 +178,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                       id: 'buyer' as const,
                       title: 'Industrial Buyer',
                       desc: 'Procure machines, unlock broker contacts & send RFQs.',
-                      activeRing: 'border-blue-400 bg-blue-500/15'
+                      activeRing: 'border-[#1D4ED8] bg-blue-50 ring-1 ring-blue-500/20'
                     },
                     {
                       id: 'broker' as const,
                       title: 'Certified Broker',
                       desc: 'List machines for sale, receive buyer leads & manage RFQs.',
-                      activeRing: 'border-amber-400 bg-amber-500/15'
+                      activeRing: 'border-[#0284C7] bg-sky-50 ring-1 ring-sky-500/20'
                     }
                   ].map((r) => {
                     const active = role === r.id;
@@ -199,18 +197,18 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         className={`relative p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
                           active
                             ? r.activeRing
-                            : 'bg-slate-950/90 text-slate-400 border-slate-800 hover:border-slate-700'
+                            : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-blue-300'
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId="registerRoleHighlight"
                             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                            className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"
+                            className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-600"
                           />
                         )}
-                        <span className="font-display font-black text-sm text-white">{r.title}</span>
-                        <span className="text-[11px] text-slate-400 mt-1 leading-snug">{r.desc}</span>
+                        <span className="font-display font-black text-sm text-[#0F172A]">{r.title}</span>
+                        <span className="text-[11px] text-slate-600 mt-1 leading-snug">{r.desc}</span>
                       </motion.button>
                     );
                   })}
@@ -227,7 +225,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
 
               <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
                 <div>
-                  <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label className="block font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Full Name *
                   </label>
                   <input
@@ -236,12 +234,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                     placeholder="e.g. Ramesh Kulkarni"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                    className="w-full input-field rounded-xl px-3.5 py-2.5"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label className="block font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Company / Organization {role === 'broker' ? '*' : '(Optional)'}
                   </label>
                   <input
@@ -250,13 +248,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                     placeholder={role === 'broker' ? 'e.g. Apex Industrial Machinery Brokerage' : 'e.g. Kulkarni Automotive Pvt Ltd'}
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
-                    className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                    className="w-full input-field rounded-xl px-3.5 py-2.5"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    <label className="block font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                       Work Email *
                     </label>
                     <div className="relative">
@@ -266,14 +264,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         placeholder="name@company.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none"
+                        className="w-full input-field rounded-xl px-3.5 py-2.5 pl-9"
                       />
-                      <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    <label className="block font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                       Mobile Number *
                     </label>
                     <div className="relative">
@@ -283,19 +281,16 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         placeholder="+91 98200 12345"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none font-mono"
+                        className="w-full input-field rounded-xl px-3.5 py-2.5 pl-9 font-mono"
                       />
-                      <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                      <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     </div>
                   </div>
                 </div>
 
                 {role === 'broker' && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                  >
-                    <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
+                    <label className="block font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                       Machinery Specialization
                     </label>
                     <textarea
@@ -303,14 +298,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                       placeholder="Describe your machinery brokerage specialization..."
                       value={businessDescription}
                       onChange={(e) => setBusinessDescription(e.target.value)}
-                      className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2 text-white focus:outline-none"
+                      className="w-full input-field rounded-xl px-3.5 py-2"
                     />
                   </motion.div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    <label className="block font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                       Password *
                     </label>
                     <div className="relative">
@@ -320,13 +315,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         placeholder="Min 6 characters"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-slate-950/90 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 pl-9 pr-9 text-white focus:outline-none"
+                        className="w-full input-field rounded-xl px-3.5 py-2.5 pl-9 pr-9"
                       />
-                      <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-300"
+                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -335,7 +330,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                   </div>
 
                   <div>
-                    <label className="block font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    <label className="block font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                       Confirm Password *
                     </label>
                     <div className="relative">
@@ -345,20 +340,19 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         placeholder="Repeat password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className={`w-full bg-slate-950/90 border rounded-xl px-3.5 py-2.5 pl-9 text-white focus:outline-none ${
+                        className={`w-full rounded-xl px-3.5 py-2.5 pl-9 border bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white ${
                           confirmPassword && confirmPassword !== password
                             ? 'border-rose-500'
                             : confirmPassword && confirmPassword === password
-                            ? 'border-emerald-500/60'
-                            : 'border-slate-800 focus:border-amber-500'
+                            ? 'border-emerald-500'
+                            : 'border-[#D5DEE9] focus:border-[#1D4ED8]'
                         }`}
                       />
-                      <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     </div>
                   </div>
                 </div>
 
-                {/* Live Password Strength Meter */}
                 {password && (
                   <div className="space-y-1">
                     <div className="grid grid-cols-4 gap-1.5">
@@ -366,15 +360,17 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                         <div
                           key={lvl}
                           className={`h-1.5 rounded-full transition-all duration-300 ${
-                            strength.score >= lvl ? strength.color : 'bg-slate-800'
+                            strength.score >= lvl ? strength.color : 'bg-slate-200'
                           }`}
                         />
                       ))}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                      <span>Password Strength: <strong className="text-white">{strength.label}</strong></span>
+                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-600">
+                      <span>
+                        Password Strength: <strong className="text-[#0F172A]">{strength.label}</strong>
+                      </span>
                       {confirmPassword && (
-                        <span className={confirmPassword === password ? 'text-emerald-400' : 'text-rose-400'}>
+                        <span className={confirmPassword === password ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold'}>
                           {confirmPassword === password ? '✓ Passwords match' : 'Passwords do not match'}
                         </span>
                       )}
@@ -382,8 +378,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                   </div>
                 )}
 
-                <div className="p-3 rounded-xl bg-slate-950/85 border border-slate-800 text-[11px] text-slate-400 flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-[11px] text-slate-600 flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#1D4ED8] flex-shrink-0 mt-0.5" />
                   <span>
                     A 6-digit verification code will be issued to confirm your email identity before activation.
                   </span>
@@ -392,18 +388,18 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                 <MagneticButton
                   type="submit"
                   disabled={submitting || isLoading}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
+                  className="w-full py-3 rounded-xl btn-primary font-bold text-xs shadow-md transition flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
                 >
                   <span>{submitting ? 'Generating Verification OTP...' : 'Continue to Email Verification'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </MagneticButton>
               </form>
 
-              <div className="text-center text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+              <div className="text-center text-xs text-slate-600 pt-2 border-t border-slate-200">
                 Already have a verified account?{' '}
                 <button
                   onClick={() => onNavigate('login')}
-                  className="text-amber-400 font-bold hover:underline"
+                  className="text-[#1D4ED8] font-bold hover:underline"
                 >
                   Sign In
                 </button>
@@ -418,25 +414,23 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
               className="space-y-6"
             >
               <div className="text-center space-y-2">
-                <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center mx-auto text-amber-400 shadow-lg shadow-amber-500/10">
+                <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center mx-auto text-[#1D4ED8]">
                   <KeyRound className="w-8 h-8" />
                 </div>
-                <h2 className="font-display text-2xl font-black text-white">Verify Your Email Address</h2>
-                <p className="text-xs text-slate-400">
-                  Enter the 6-digit verification code sent to:
-                </p>
-                <div className="inline-block px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-amber-300 font-mono text-xs font-bold">
+                <h2 className="font-display text-2xl font-black text-[#0F172A]">Verify Your Email Address</h2>
+                <p className="text-xs text-slate-600">Enter the 6-digit verification code sent to:</p>
+                <div className="inline-block px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#1D4ED8] font-mono text-xs font-bold">
                   {email}
                 </div>
               </div>
 
               {devOtp && (
-                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between">
+                <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs flex items-center justify-between">
                   <div>
-                    <span className="font-mono font-bold uppercase tracking-wider block text-[10px] text-amber-400">
+                    <span className="font-mono font-bold uppercase tracking-wider block text-[10px] text-[#1D4ED8]">
                       Verification Code (Dev / Evaluation)
                     </span>
-                    <span className="font-mono text-base font-black tracking-widest text-white">{devOtp}</span>
+                    <span className="font-mono text-base font-black tracking-widest text-[#0F172A]">{devOtp}</span>
                   </div>
                   <button
                     type="button"
@@ -444,7 +438,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                       setOtpError(false);
                       setOtp(devOtp);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold hover:bg-amber-400 transition"
+                    className="px-3 py-1.5 rounded-lg btn-primary text-xs font-bold transition"
                   >
                     Auto-Fill
                   </button>
@@ -464,18 +458,18 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                 <MagneticButton
                   type="submit"
                   disabled={verifying || otp.length !== 6}
-                  className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-xl shadow-amber-500/20 transition flex items-center justify-center gap-2 disabled:opacity-40"
+                  className="w-full py-3.5 rounded-xl btn-primary font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-40"
                 >
                   <CheckCircle2 className="w-5 h-5" />
                   <span>{verifying ? 'Verifying Code...' : 'Verify & Activate Account'}</span>
                 </MagneticButton>
               </form>
 
-              <div className="flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-slate-800/80">
+              <div className="flex items-center justify-between text-xs text-slate-600 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setStep('form')}
-                  className="text-slate-400 hover:text-white transition"
+                  className="text-slate-600 hover:text-[#0F172A] transition"
                 >
                   ← Back to Edit Details
                 </button>
@@ -484,12 +478,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, initialE
                   type="button"
                   disabled={countdown > 0 || resending}
                   onClick={handleResend}
-                  className="text-amber-400 font-bold hover:underline disabled:text-slate-600 disabled:no-underline flex items-center gap-1.5"
+                  className="text-[#1D4ED8] font-bold hover:underline disabled:text-slate-400 disabled:no-underline flex items-center gap-1.5"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
-                  <span>
-                    {countdown > 0 ? `Resend Code in ${countdown}s` : 'Resend Code Now'}
-                  </span>
+                  <span>{countdown > 0 ? `Resend Code in ${countdown}s` : 'Resend Code Now'}</span>
                 </button>
               </div>
             </motion.div>

@@ -61,11 +61,7 @@ export const OtpDigitPad: React.FC<OtpDigitPadProps> = ({ value, onChange, hasEr
       className="flex items-center justify-center gap-2 sm:gap-3"
     >
       {digits.map((digit, idx) => (
-        <motion.div
-          key={idx}
-          whileFocus={{ scale: 1.05 }}
-          className="relative"
-        >
+        <motion.div key={idx} whileFocus={{ scale: 1.04 }} className="relative flex items-center">
           <input
             ref={(el) => {
               inputsRef.current[idx] = el;
@@ -78,16 +74,16 @@ export const OtpDigitPad: React.FC<OtpDigitPadProps> = ({ value, onChange, hasEr
             onKeyDown={(e) => handleKeyDown(idx, e)}
             onPaste={handlePaste}
             aria-label={`OTP digit ${idx + 1}`}
-            className={`w-11 h-14 sm:w-12 sm:h-15 text-center font-mono text-xl sm:text-2xl font-black rounded-2xl border-2 bg-slate-950/95 text-white focus:outline-none transition-all ${
+            className={`w-11 h-14 sm:w-12 sm:h-15 text-center font-mono text-xl sm:text-2xl font-black rounded-2xl border-2 bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white transition-all ${
               hasError
-                ? 'border-rose-500 shadow-[0_0_20px_-6px_rgba(244,63,94,0.55)]'
+                ? 'border-rose-500 shadow-[0_0_0_3px_rgba(220,38,38,0.18)]'
                 : digit
-                ? 'border-amber-400 shadow-[0_0_18px_-6px_rgba(245,158,11,0.55)]'
-                : 'border-slate-800 focus:border-amber-400'
+                ? 'border-[#1D4ED8] bg-blue-50/40 shadow-[0_0_0_3px_rgba(29,78,216,0.12)]'
+                : 'border-slate-300 focus:border-[#1D4ED8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.18)]'
             }`}
           />
           {idx === 2 && (
-            <span className="hidden sm:inline-block mx-1 text-slate-600 font-mono font-bold">-</span>
+            <span className="hidden sm:inline-block mx-1 text-slate-400 font-mono font-bold">-</span>
           )}
         </motion.div>
       ))}

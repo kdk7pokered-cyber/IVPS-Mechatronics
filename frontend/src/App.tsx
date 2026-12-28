@@ -135,10 +135,10 @@ function ProtectedRoute({
   if (isLoading) {
     return (
       <div className="max-w-xl mx-auto px-4 py-28 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center">
+        <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 mx-auto flex items-center justify-center">
           <Cog className="w-6 h-6 animate-spin" />
         </div>
-        <p className="text-xs font-mono text-slate-400">Verifying authenticated session...</p>
+        <p className="text-xs font-mono text-slate-600">Verifying authenticated session...</p>
       </div>
     );
   }
@@ -146,25 +146,27 @@ function ProtectedRoute({
   if (!user) {
     return (
       <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center">
-          <Lock className="w-8 h-8" />
-        </div>
-        <h2 className="font-display text-2xl font-black text-white">Authentication Required</h2>
-        <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-          Sign in with your verified Google or IVPS Mechatronics account to access this protected workspace.
-        </p>
-        <div className="flex items-center justify-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              sessionStorage.setItem('ivps_post_login_view', view);
-              onNavigate('login');
-            }}
-            className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition inline-flex items-center gap-2 shadow-lg shadow-amber-500/20"
-          >
-            <span>Sign In to Continue</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+        <div className="surface-card rounded-3xl p-8 sm:p-10 space-y-5">
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-200 text-blue-700 mx-auto flex items-center justify-center">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h2 className="font-display text-2xl font-black text-slate-900">Authentication Required</h2>
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+            Sign in with your verified Google or IVPS Mechatronics account to access this protected workspace.
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem('ivps_post_login_view', view);
+                onNavigate('login');
+              }}
+              className="px-6 py-3 rounded-xl btn-primary font-bold text-xs transition inline-flex items-center gap-2 shadow-md"
+            >
+              <span>Sign In to Continue</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -275,7 +277,7 @@ function AppShell() {
   };
 
   return (
-    <div className="min-h-screen bg-[#05080e] text-slate-100 flex flex-col selection:bg-amber-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#F3F6FA] text-[#0F172A] flex flex-col selection:bg-[#1D4ED8] selection:text-white">
       <ScrollProgressLaser />
       <Navbar currentView={currentView} onNavigate={handleNavigate} />
 

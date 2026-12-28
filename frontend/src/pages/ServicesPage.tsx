@@ -13,7 +13,7 @@ interface ServicesPageProps {
 const SERVICES = [
   {
     id: 'sourcing',
-    icon: <Cog className="w-6 h-6 text-amber-400" />,
+    icon: <Cog className="w-6 h-6 text-[#1D4ED8]" />,
     title: 'Industrial Machinery Sourcing',
     subtitle: 'New OEM & Certified Pre-Owned Catalogs',
     desc: 'Direct access to factory-new CNC machining centers, fiber lasers, hydraulic presses, rotary screw compressors, and heavy earthmoving equipment across India.',
@@ -25,7 +25,7 @@ const SERVICES = [
   },
   {
     id: 'escrow',
-    icon: <Lock className="w-6 h-6 text-emerald-400" />,
+    icon: <Lock className="w-6 h-6 text-emerald-600" />,
     title: 'Encrypted Contact Escrow',
     subtitle: 'Spam-Free Broker & Buyer Protection',
     desc: 'Broker mobile numbers, WhatsApp lines, and plant inspection addresses remain cryptographically protected on the backend until the buyer authorizes the contact unlock fee.',
@@ -37,7 +37,7 @@ const SERVICES = [
   },
   {
     id: 'benchmarking',
-    icon: <Scale className="w-6 h-6 text-cyan-400" />,
+    icon: <Scale className="w-6 h-6 text-[#0284C7]" />,
     title: 'Technical Spec Benchmarking',
     subtitle: 'Up to 4-Machine Side-by-Side Matrix',
     desc: 'Evaluate machine capacities, spindle RPMs, axis travels, condition ratings, usage hours, and ₹ INR pricing in an interactive engineering matrix.',
@@ -49,7 +49,7 @@ const SERVICES = [
   },
   {
     id: 'rfq',
-    icon: <MessageSquare className="w-6 h-6 text-amber-400" />,
+    icon: <MessageSquare className="w-6 h-6 text-[#1D4ED8]" />,
     title: 'Direct Commercial RFQ Desk',
     subtitle: 'Structured Procurement & Inspection Requests',
     desc: 'Send targeted quotation requests with quantity requirements, tooling requests, and preferred response channel directly to verified machinery brokers.',
@@ -61,7 +61,7 @@ const SERVICES = [
   },
   {
     id: 'broker-portal',
-    icon: <ShieldCheck className="w-6 h-6 text-emerald-400" />,
+    icon: <ShieldCheck className="w-6 h-6 text-emerald-600" />,
     title: 'Certified Broker Listing & Lead Hub',
     subtitle: 'Inventory Publishing & Qualified Leads',
     desc: 'Authorized dealers and brokers manage active listings, upload multi-angle photography, configure dynamic engineering specs, and track buyer unlock leads.',
@@ -73,7 +73,7 @@ const SERVICES = [
   },
   {
     id: 'inspection',
-    icon: <FileCheck2 className="w-6 h-6 text-cyan-400" />,
+    icon: <FileCheck2 className="w-6 h-6 text-[#0284C7]" />,
     title: 'Plant Inspection & Commissioning Support',
     subtitle: 'Pre-Delivery & Service Log Transparency',
     desc: 'Listings capture service history logs, included accessories, spindle overhaul records, and plant inspection addresses for confident industrial acquisition.',
@@ -90,20 +90,22 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate }) => {
   const activeService = SERVICES.find((s) => s.id === selectedServiceId) || SERVICES[0];
 
   return (
-    <div className="space-y-20 pb-16">
-      <section className="relative pt-14 pb-16 border-b border-slate-800/80 industrial-gradient-hero overflow-hidden">
+    <div className="space-y-14 pb-10">
+      <section className="relative pt-14 pb-16 border-b border-[#1E3356] industrial-gradient-hero overflow-hidden">
         <BlueprintBackdrop />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 max-w-4xl space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono font-bold uppercase tracking-wider">
-            <Wrench className="w-3.5 h-3.5" />
-            Platform & Engineering Services
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-5">
+          <div className="max-w-4xl space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-mono font-bold uppercase tracking-wider">
+              <Wrench className="w-3.5 h-3.5" />
+              Platform & Engineering Services
+            </div>
+            <h1 className="font-display text-3xl sm:text-5xl font-black text-white leading-tight">
+              End-to-End Infrastructure for Heavy Equipment Transactions
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-3xl">
+              From technical dossier benchmarking to encrypted broker contact unlocks and commercial RFQ workflows, every service is engineered for industrial procurement speed and trust.
+            </p>
           </div>
-          <h1 className="font-display text-3xl sm:text-5xl font-black text-white leading-tight">
-            End-to-End Infrastructure for Heavy Equipment Transactions
-          </h1>
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-3xl">
-            From technical dossier benchmarking to encrypted broker contact unlocks and commercial RFQ workflows, every service is engineered for industrial procurement speed and trust.
-          </p>
         </div>
       </section>
 
@@ -119,22 +121,24 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate }) => {
                   onClick={() => setSelectedServiceId(svc.id)}
                   className={`cursor-pointer rounded-2xl p-6 space-y-4 h-full border transition ${
                     active
-                      ? 'titanium-panel border-amber-500/60 shadow-xl shadow-amber-500/10'
-                      : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
+                      ? 'bg-white border-[#1D4ED8] shadow-xl ring-1 ring-blue-500/20'
+                      : 'bg-white border-[#D5DEE9] hover:border-blue-300 shadow-sm'
                   }`}
                 >
-                  <div className="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center">
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center border ${
+                    active ? 'bg-blue-50 border-blue-200' : 'bg-[#F3F6FA] border-slate-200'
+                  }`}>
                     {svc.icon}
                   </div>
                   <div>
-                    <div className="text-[11px] font-mono text-amber-400 font-semibold">{svc.subtitle}</div>
-                    <h2 className="font-display text-lg font-bold text-white mt-0.5">{svc.title}</h2>
+                    <div className="text-[11px] font-mono text-[#0284C7] font-semibold">{svc.subtitle}</div>
+                    <h2 className="font-display text-lg font-bold text-[#0F172A] mt-0.5">{svc.title}</h2>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">{svc.desc}</p>
-                  <ul className="space-y-1.5 pt-2 border-t border-slate-800/80">
+                  <p className="text-xs text-slate-600 leading-relaxed">{svc.desc}</p>
+                  <ul className="space-y-1.5 pt-2 border-t border-slate-200">
                     {svc.deliverables.map((d) => (
-                      <li key={d} className="flex items-start gap-2 text-xs text-slate-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <li key={d} className="flex items-start gap-2 text-xs text-slate-700">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                         <span>{d}</span>
                       </li>
                     ))}
@@ -145,11 +149,11 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate }) => {
           })}
         </StaggerGrid>
 
-        {/* Interactive Focus Bar */}
+        {/* Dark Navy Interactive Focus Bar */}
         <Reveal>
-          <div className="titanium-panel rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="surface-dark-panel rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <div className="text-[11px] font-mono text-amber-400 uppercase font-bold">
+              <div className="text-[11px] font-mono text-sky-300 uppercase font-bold">
                 Selected Capability: {activeService.subtitle}
               </div>
               <h3 className="font-display text-2xl font-black text-white">{activeService.title}</h3>
@@ -158,14 +162,14 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate }) => {
             <div className="flex flex-wrap gap-3 shrink-0">
               <MagneticButton
                 onClick={() => onNavigate('products')}
-                className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center gap-2"
+                className="px-6 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs transition flex items-center gap-2"
               >
                 <span>Browse Machinery</span>
                 <ArrowRight className="w-4 h-4" />
               </MagneticButton>
               <button
                 onClick={() => onNavigate('contact')}
-                className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs transition"
+                className="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-[#0B1528] font-bold text-xs transition"
               >
                 Request Consultation
               </button>

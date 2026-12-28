@@ -73,23 +73,23 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03050a]/85 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060D1A]/75 backdrop-blur-md"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="glass-panel rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative"
+            className="surface-card rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative"
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80 bg-slate-950/60">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#0B1528] border-b border-[#1E3356]">
               <div className="flex items-center gap-2 text-white font-display font-bold text-sm">
-                <MessageSquare className="w-5 h-5 text-amber-400" />
+                <MessageSquare className="w-5 h-5 text-sky-400" />
                 <span>Direct Commercial RFQ / Enquiry</span>
               </div>
               <button
                 onClick={onClose}
-                className="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition"
+                className="text-slate-300 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -101,23 +101,23 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                 animate={{ opacity: 1, scale: 1 }}
                 className="p-10 text-center space-y-3"
               >
-                <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center border border-emerald-500/40">
+                <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-200">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h3 className="font-display text-xl font-bold text-white">Enquiry Dispatched!</h3>
-                <p className="text-xs text-slate-400 max-w-xs mx-auto">
+                <h3 className="font-display text-xl font-bold text-[#0F172A]">Enquiry Dispatched!</h3>
+                <p className="text-xs text-slate-600 max-w-xs mx-auto">
                   Your quotation request has been delivered directly to the broker's verified dashboard.
                 </p>
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                <div className="text-xs text-slate-400 bg-slate-950/80 p-3.5 rounded-xl border border-slate-800">
-                  Enquiring for: <strong className="text-amber-300">{machineTitle}</strong>
+                <div className="text-xs text-slate-600 bg-blue-50/70 p-3.5 rounded-xl border border-blue-200">
+                  Enquiring for: <strong className="text-[#1D4ED8]">{machineTitle}</strong>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase mb-1">
                       Your Name
                     </label>
                     <input
@@ -125,11 +125,11 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full input-field rounded-xl px-3 py-2 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase mb-1">
                       Work Email
                     </label>
                     <input
@@ -137,14 +137,14 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full input-field rounded-xl px-3 py-2 text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase mb-1">
                       Contact Phone
                     </label>
                     <input
@@ -152,11 +152,11 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                       placeholder="+91 98200 00000"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                      className="w-full input-field rounded-xl px-3 py-2 text-xs font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase mb-1">
                       Quantity
                     </label>
                     <input
@@ -164,13 +164,13 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                       min="1"
                       value={quantity}
                       onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
+                      className="w-full input-field rounded-xl px-3 py-2 text-xs font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                  <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase mb-1">
                     Technical Requirement (Optional)
                   </label>
                   <input
@@ -178,12 +178,12 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                     placeholder="e.g. Need 4th-axis probing, dispatch to Pune plant"
                     value={requirement}
                     onChange={(e) => setRequirement(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full input-field rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                  <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase mb-1">
                     Message / RFQ Details
                   </label>
                   <textarea
@@ -192,12 +192,12 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                     placeholder="Ask about inspection schedule, tooling accessories, shipping or quotation terms..."
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 resize-none"
+                    className="w-full input-field rounded-xl p-3 text-xs resize-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                  <label className="block text-[10px] font-mono font-bold text-slate-600 uppercase mb-1">
                     Preferred Response Method
                   </label>
                   <div className="grid grid-cols-3 gap-2 text-xs">
@@ -208,8 +208,8 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                         onClick={() => setPreferredContact(method)}
                         className={`py-2 rounded-xl border font-semibold text-center transition ${
                           preferredContact === method
-                            ? 'bg-amber-500/20 text-amber-300 border-amber-500'
-                            : 'bg-slate-950 text-slate-400 border-slate-800'
+                            ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                            : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-blue-300'
                         }`}
                       >
                         {method}
@@ -222,7 +222,7 @@ export const SendEnquiryModal: React.FC<SendEnquiryModalProps> = ({
                   whileTap={{ scale: 0.98 }}
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
+                  className="w-full py-3 px-4 rounded-xl btn-primary font-bold text-xs shadow-md transition flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
                   <span>{isSubmitting ? 'Sending Request...' : 'Submit Commercial Enquiry'}</span>

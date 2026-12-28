@@ -67,18 +67,18 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
   };
 
   const cardContent = (
-    <div className="max-w-md w-full glass-panel rounded-3xl shadow-2xl overflow-hidden relative text-white mx-auto">
-      <div className="flex items-center justify-between p-6 border-b border-slate-800/80 bg-slate-950/60">
+    <div className="max-w-md w-full surface-card rounded-3xl shadow-2xl overflow-hidden relative text-[#0F172A] mx-auto">
+      <div className="flex items-center justify-between p-6 border-b border-[#1E3356] bg-[#0B1528] text-white">
         <div className="flex items-center gap-3 min-w-0">
           {pendingUser.picture ? (
             <img
               src={pendingUser.picture}
               alt={pendingUser.name}
               referrerPolicy="no-referrer"
-              className="w-11 h-11 rounded-full object-cover border border-emerald-500/40 shrink-0"
+              className="w-11 h-11 rounded-full object-cover border-2 border-sky-400/50 shrink-0"
             />
           ) : (
-            <div className="w-11 h-11 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-full bg-blue-600/30 border border-sky-400/40 text-sky-200 font-black flex items-center justify-center shrink-0">
               {pendingUser.name.charAt(0)}
             </div>
           )}
@@ -86,7 +86,9 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
             <h3 className="font-display text-base font-bold text-white leading-tight truncate">
               {pendingUser.name}
             </h3>
-            <p className="text-xs text-slate-400 truncate">Complete {pendingUser.provider === 'google' ? 'Google' : 'Yahoo'} Account Setup</p>
+            <p className="text-xs text-slate-300 truncate">
+              Complete {pendingUser.provider === 'google' ? 'Google' : 'Yahoo'} Account Setup
+            </p>
           </div>
         </div>
         {onClose && (
@@ -94,7 +96,7 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
             type="button"
             onClick={() => !loading && onClose()}
             disabled={loading}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition disabled:opacity-50"
+            className="p-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition disabled:opacity-50"
             aria-label="Cancel registration"
           >
             <X className="w-5 h-5" />
@@ -103,16 +105,16 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
       </div>
 
       <form onSubmit={handleSubmit} className="p-6 space-y-4">
-        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+          <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
             <CheckCircle2 className="w-4 h-4" />
             <span>{pendingUser.provider === 'google' ? 'Google Verified Email' : 'Yahoo Verified Email'}</span>
           </div>
-          <div className="font-mono text-xs text-white font-bold break-all">{pendingUser.email}</div>
+          <div className="font-mono text-xs text-slate-900 font-bold break-all">{pendingUser.email}</div>
         </div>
 
         <div className="space-y-2">
-          <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
+          <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600">
             Select Your Marketplace Role *
           </label>
           <div className="grid grid-cols-2 gap-3 pt-1">
@@ -121,12 +123,12 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
               onClick={() => setSelectedRole('buyer')}
               className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
                 selectedRole === 'buyer'
-                  ? 'bg-blue-500/20 text-blue-300 border-blue-500 ring-1 ring-blue-500/50'
-                  : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
+                  ? 'bg-blue-50 border-[#1D4ED8] ring-1 ring-blue-500/30'
+                  : 'bg-[#F8FAFC] border-slate-200 hover:border-blue-300'
               }`}
             >
-              <span className="font-black text-xs text-white">Industrial Buyer</span>
-              <span className="text-[10px] text-slate-400 mt-2">
+              <span className="font-black text-xs text-[#0F172A]">Industrial Buyer</span>
+              <span className="text-[10px] text-slate-600 mt-2">
                 Procure machines, unlock contacts & request quotes.
               </span>
             </button>
@@ -136,12 +138,12 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
               onClick={() => setSelectedRole('broker')}
               className={`p-3.5 rounded-2xl border text-left transition flex flex-col justify-between ${
                 selectedRole === 'broker'
-                  ? 'bg-amber-500/20 text-amber-300 border-amber-500 ring-1 ring-amber-500/50'
-                  : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
+                  ? 'bg-sky-50 border-[#0284C7] ring-1 ring-sky-500/30'
+                  : 'bg-[#F8FAFC] border-slate-200 hover:border-sky-300'
               }`}
             >
-              <span className="font-black text-xs text-white">Certified Broker</span>
-              <span className="text-[10px] text-slate-400 mt-2">
+              <span className="font-black text-xs text-[#0F172A]">Certified Broker</span>
+              <span className="text-[10px] text-slate-600 mt-2">
                 List machines, receive buyer leads & manage RFQs.
               </span>
             </button>
@@ -150,7 +152,7 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
 
         <div className="space-y-3 pt-1">
           <div>
-            <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
               Mobile Number {selectedRole === 'broker' ? '*' : '(Optional)'}
             </label>
             <div className="relative">
@@ -160,14 +162,14 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
                 placeholder="+91 98200 12345"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2 pl-9 text-xs text-white focus:outline-none font-mono"
+                className="w-full input-field rounded-xl px-3.5 py-2 pl-9 text-xs font-mono"
               />
-              <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
               Company Name {selectedRole === 'broker' ? '*' : '(Optional)'}
             </label>
             <div className="relative">
@@ -177,15 +179,15 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
                 placeholder={selectedRole === 'broker' ? 'e.g. Apex Brokerage' : 'e.g. Acme Tools'}
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2 pl-9 text-xs text-white focus:outline-none"
+                className="w-full input-field rounded-xl px-3.5 py-2 pl-9 text-xs"
               />
-              <Building className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Building className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </div>
           </div>
 
           {selectedRole === 'broker' && (
             <div>
-              <label className="block text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1">
                 Machinery Specialization
               </label>
               <textarea
@@ -193,7 +195,7 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
                 placeholder="e.g. CNC VMC Centers, Injection Molding..."
                 value={businessDesc}
                 onChange={(e) => setBusinessDesc(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl p-2.5 text-xs text-white focus:outline-none"
+                className="w-full input-field rounded-xl p-2.5 text-xs"
               />
             </div>
           )}
@@ -202,7 +204,7 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-3 rounded-xl btn-primary font-bold text-xs shadow-md transition flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <span>{loading ? 'Activating Account...' : 'Complete Registration'}</span>
           <ArrowRight className="w-4 h-4" />
@@ -220,7 +222,7 @@ export const OAuthRoleModal: React.FC<OAuthRoleModalProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03050a]/85 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060D1A]/75 backdrop-blur-md"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 16 }}
